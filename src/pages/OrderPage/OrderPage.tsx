@@ -21,6 +21,7 @@ export function OrderPage() {
 
     const [showCategoryModal, setShowCategoryModal] = useState(false);
     const [showServiceModal, setShowServiceModal] = useState(false);
+    const [showVerifyModal, setShowVerifyModal] = useState(false);
     
     const [link, setLink] = useState('');
     const [quantity, setQuantity] = useState('');
@@ -215,7 +216,89 @@ export function OrderPage() {
         <div className="order-page-wrapper">
             <NewsTicker />
             
-            <PhoneVerification />
+            {/* ─── Phone Verification Banner ─── */}
+            {!user?.phone_verified && (
+                <div style={{
+                    background: 'rgba(124, 92, 252, 0.1)',
+                    border: '1px solid rgba(124, 92, 252, 0.2)',
+                    borderRadius: '12px',
+                    padding: '14px 16px',
+                    margin: '12px 16px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '10px',
+                    alignItems: 'center',
+                    textAlign: 'center'
+                }}>
+                    <span style={{ fontSize: '13px', color: 'var(--tg-theme-text-color)', lineHeight: '1.4' }}>
+                        Verify your phone number to unlock additional benefits and improve account security
+                    </span>
+                    <button
+                        onClick={() => {
+                            import('../../helpers/telegram').then(m => m.hapticSelection());
+                            setShowVerifyModal(true);
+                        }}
+                        style={{
+                            background: 'var(--accent-primary, #7c5cfc)',
+                            color: '#ffffff',
+                            border: 'none',
+                            borderRadius: '8px',
+                            padding: '8px 16px',
+                            fontWeight: 'bold',
+                            fontSize: '12px',
+                            cursor: 'pointer',
+                            width: 'fit-content'
+                        }}
+                    >
+                        Verify Now
+                    </button>
+                </div>
+            )}
+
+            {/* ─── Phone Verification Modal ─── */}
+            {showVerifyModal && !user?.phone_verified && (
+                <div style={{
+                    position: 'fixed',
+                    top: 0, left: 0, right: 0, bottom: 0,
+                    background: 'rgba(0, 0, 0, 0.65)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    zIndex: 9999,
+                    padding: '16px'
+                }}>
+                    <div style={{
+                        background: 'var(--tg-theme-bg-color, #1c1c2e)',
+                        padding: '24px 20px',
+                        borderRadius: '16px',
+                        width: '90%',
+                        maxWidth: '460px',
+                        boxShadow: '0 8px 32px rgba(0, 0, 0, 0.35)',
+                        border: '1px solid rgba(255, 255, 255, 0.08)',
+                        position: 'relative'
+                    }}>
+                        <button
+                            onClick={() => setShowVerifyModal(false)}
+                            style={{
+                                position: 'absolute',
+                                top: '12px',
+                                right: '12px',
+                                background: 'transparent',
+                                border: 'none',
+                                color: 'var(--tg-theme-hint-color, #8b8baf)',
+                                fontSize: '18px',
+                                cursor: 'pointer',
+                                padding: '4px'
+                            }}
+                        >
+                            ✕
+                        </button>
+                        <div style={{ marginTop: '10px' }}>
+                            <PhoneVerification />
+                        </div>
+                    </div>
+                </div>
+            )}
 
             <PlatformGrid
                 selectedPlatform={selectedPlatform}

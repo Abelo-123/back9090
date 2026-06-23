@@ -1,10 +1,6 @@
 .phone-verification-container {
-    background: var(--tg-theme-bg-color, #1c1c2e);
-    border-radius: 12px;
-    padding: 16px;
-    margin: 16px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-    border: 1px solid var(--tg-theme-section-separator-color, rgba(255, 255, 255, 0.05));
+    padding: 8px 0;
+    width: 100%;
 }
 
 .verification-header {

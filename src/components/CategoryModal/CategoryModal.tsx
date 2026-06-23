@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useDeferredValue, useEffect } from 'react';
-import { List, Section, Cell, Input, Modal, Placeholder } from '@telegram-apps/telegram-ui';
+// Removed unused imports
 import { onBackButtonClick, showBackButton, hideBackButton } from '@telegram-apps/sdk-react';
 import type { SocialPlatform } from '../../types';
 import { useCategories } from '../../hooks/useCategories';
@@ -43,67 +43,143 @@ export function CategoryModal({ platform, onSelect, onClose }: Props) {
     }, [categories, deferredSearch]);
 
     return (
-        <Modal
-            open
-            onOpenChange={(open) => { if (!open) onClose(); }}
-            header={<Modal.Header>Select Category</Modal.Header>}
-            snapPoints={[0.65]}
-        >
-            <div style={{ display: 'flex', flexDirection: 'column', flex: 1, overflowY: 'auto', paddingTop: 0, paddingBottom: '150px' }}>
-                <div style={{ padding: '8px 16px 12px' }}>
-                    <Input
+        <div style={{
+            position: 'fixed',
+            top: 0, left: 0, right: 0, bottom: 0,
+            backgroundColor: 'rgba(0, 0, 0, 0.65)',
+            zIndex: 9999,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '20px',
+            backdropFilter: 'blur(4px)',
+            WebkitBackdropFilter: 'blur(4px)',
+        }} onClick={onClose}>
+            <div style={{
+                backgroundColor: 'var(--tg-theme-bg-color, #1a1a2e)',
+                borderRadius: '16px',
+                width: '100%',
+                maxWidth: '400px',
+                height: '60vh',
+                maxHeight: '60vh',
+                display: 'flex',
+                flexDirection: 'column',
+                overflow: 'hidden',
+                boxShadow: '0 8px 32px rgba(0,0,0,0.5)',
+                border: '1px solid rgba(255, 255, 255, 0.08)',
+                animation: 'scaleIn 0.18s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards'
+            }} onClick={e => e.stopPropagation()}>
+
+                <div style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    padding: '16px',
+                    borderBottom: '1px solid rgba(255,255,255,0.06)'
+                }}>
+                    <span style={{ fontSize: '16px', fontWeight: 700, color: 'var(--tg-theme-text-color, #ffffff)' }}>Select Category</span>
+                    <button 
+                        onClick={onClose}
+                        style={{
+                            background: 'rgba(255,255,255,0.08)',
+                            border: 'none',
+                            width: '28px',
+                            height: '28px',
+                            borderRadius: '50%',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            color: '#999',
+                            cursor: 'pointer',
+                            fontSize: '12px'
+                        }}
+                    >✕</button>
+                </div>
+                
+                <div style={{ padding: '12px 16px 8px' }}>
+                    <input
+                        type="text"
                         inputMode="search"
                         autoComplete="off"
                         spellCheck={false}
                         placeholder="Search categories..."
                         value={search}
                         onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearch(e.target.value)}
-                        after={
-                            search.length > 0 ? (
-                                <div
-                                    onClick={() => setSearch('')}
-                                    style={{ padding: '0 8px', color: 'var(--tg-theme-hint-color)', cursor: 'pointer' }}
-                                >
-                                    ✕
-                                </div>
-                            ) : null
-                        }
+                        style={{
+                            width: '100%',
+                            padding: '10px 12px',
+                            borderRadius: '10px',
+                            border: '1px solid rgba(255,255,255,0.1)',
+                            backgroundColor: 'rgba(0,0,0,0.15)',
+                            color: 'var(--tg-theme-text-color, #fff)',
+                            fontSize: '14px',
+                            outline: 'none'
+                        }}
                     />
                 </div>
-                <List>
+
+                <div style={{ flex: 1, overflowY: 'auto', padding: '0 8px 16px' }}>
                     {loading ? (
-                        <Section>
-                            {[1, 2, 3, 4, 5, 6, 7].map(i => (
-                                <div key={i} className="skeleton-row">
-                                    <div className="skeleton-bar" style={{ width: '60%' }}></div>
-                                    <div className="skeleton-bar" style={{ width: '30%', opacity: 0.6 }}></div>
+                        <div style={{ padding: '16px' }}>
+                            {[1, 2, 3, 4, 5, 6].map(i => (
+                                <div key={i} className="skeleton-row" style={{ margin: '16px 0' }}>
+                                    <div className="skeleton-bar" style={{ width: '65%' }}></div>
+                                    <div className="skeleton-bar" style={{ width: '25%', opacity: 0.6 }}></div>
                                 </div>
                             ))}
-                        </Section>
+                        </div>
                     ) : filtered.length === 0 ? (
-                        <Placeholder description="No categories found" />
+                        <div style={{ textAlign: 'center', padding: '40px 20px', color: 'rgba(255,255,255,0.5)', fontSize: '14px' }}>
+                            No categories found
+                        </div>
                     ) : (
-                        <Section>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                             {filtered.map(cat => (
-                                <Cell
+                                <div
                                     key={cat}
-                                    before={
-                                        <div style={{ width: 24, height: 24, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                                            {PLATFORM_ICONS[platform] || '📂'}
-                                        </div>
-                                    }
+                                    className="modal-item"
                                     onClick={() => onSelect(cat)}
+                                    style={{
+                                        display: 'flex',
+                                        flexDirection: 'row',
+                                        alignItems: 'center',
+                                        justifyContent: 'flex-start',
+                                        textAlign: 'left',
+                                        padding: '12px 16px',
+                                        borderRadius: '12px',
+                                        cursor: 'pointer',
+                                        transition: 'background 0.15s ease',
+                                        width: '100%',
+                                    }}
                                 >
-                                    {cat}
-                                </Cell>
+                                    <div style={{ 
+                                        marginRight: '12px', 
+                                        fontSize: '18px', 
+                                        display: 'flex', 
+                                        alignItems: 'center', 
+                                        justifyContent: 'center', 
+                                        width: '32px', 
+                                        height: '32px', 
+                                        background: 'rgba(124,92,252,0.12)', 
+                                        borderRadius: '50%',
+                                        flexShrink: 0
+                                    }}>
+                                        {PLATFORM_ICONS[platform] || '📂'}
+                                    </div>
+                                    <div style={{ 
+                                        fontSize: '14px', 
+                                        fontWeight: '500', 
+                                        color: 'var(--tg-theme-text-color, #fff)',
+                                        textAlign: 'left',
+                                        flex: 1,
+                                        wordBreak: 'break-word'
+                                    }}>{cat}</div>
+                                </div>
                             ))}
-                            <br /><br />      <br /><br />
-                            <div className="modal-list-spacer" />
-
-                        </Section>
+                        </div>
                     )}
-                </List>
+                </div>
             </div>
-        </Modal>
+        </div>
     );
 }

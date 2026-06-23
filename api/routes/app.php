@@ -22,8 +22,29 @@ if ($route === '/app/log-init-data') {
 // Route: /app/settings (GET)
 if ($route === '/app/settings') {
     try {
-        $stmt = $pdo->query('SELECT setting_key, setting_value FROM settings');
+        $stmt = $pdo->prepare('SELECT setting_key, setting_value FROM settings WHERE bot_id = :bot_id');
+        $stmt->execute(['bot_id' => getCurrentBotId()]);
         $rows = $stmt->fetchAll();
+        
+        if (empty($rows)) {
+            // Auto-seed for this bot by copying primary bot settings
+            try {
+                $copyStmt = $pdo->prepare("
+                    INSERT INTO settings (setting_key, bot_id, setting_value)
+                    SELECT setting_key, :new_bot_id, setting_value 
+                    FROM settings 
+                    WHERE bot_id = :primary_bot_id
+                ");
+                $copyStmt->execute([
+                    'new_bot_id' => getCurrentBotId(),
+                    'primary_bot_id' => $primaryBotId
+                ]);
+                
+                // Re-fetch
+                $stmt->execute(['bot_id' => getCurrentBotId()]);
+                $rows = $stmt->fetchAll();
+            } catch (Exception $e) {}
+        }
         
         $settings = [
             'rateMultiplier' => 55.0,
@@ -32,7 +53,8 @@ if ($route === '/app/settings') {
             'maintenanceMode' => false,
             'userCanOrder' => true,
             'marqueeText' => 'Welcome to Paxyo SMM!',
-            'topServicesIds' => ''
+            'topServicesIds' => '',
+            'botUsername' => 'abiyclient_bot'
         ];
         
         foreach ($rows as $row) {
@@ -46,6 +68,7 @@ if ($route === '/app/settings') {
             if ($key === 'user_can_order') $settings['userCanOrder'] = ($val === '1' || $val === 'true');
             if ($key === 'marquee_text') $settings['marqueeText'] = $val;
             if ($key === 'top_services_ids') $settings['topServicesIds'] = $val ?: '';
+            if ($key === 'bot_username') $settings['botUsername'] = $val ?: 'abiyclient_bot';
         }
         
         echo json_encode($settings);
@@ -57,7 +80,8 @@ if ($route === '/app/settings') {
             'maintenanceMode' => false,
             'userCanOrder' => true,
             'marqueeText' => '',
-            'topServicesIds' => ''
+            'topServicesIds' => '',
+            'botUsername' => 'abiyclient_bot'
         ]);
     }
     exit;
@@ -66,7 +90,8 @@ if ($route === '/app/settings') {
 // Route: /app/recommended (GET)
 if ($route === '/app/recommended') {
     try {
-        $stmt = $pdo->query('SELECT service_id FROM recommended_services');
+        $stmt = $pdo->prepare('SELECT service_id FROM recommended_services WHERE bot_id = :bot_id');
+        $stmt->execute(['bot_id' => getCurrentBotId()]);
         $rows = $stmt->fetchAll();
         $ids = [];
         foreach ($rows as $r) {
@@ -90,8 +115,8 @@ if ($route === '/app/alerts') {
     }
     
     try {
-        $stmt = $pdo->prepare('SELECT * FROM alerts WHERE user_id = :user_id ORDER BY created_at DESC LIMIT 50');
-        $stmt->execute(['user_id' => $tgId]);
+        $stmt = $pdo->prepare('SELECT * FROM alerts WHERE user_id = :user_id AND bot_id = :bot_id ORDER BY created_at DESC LIMIT 50');
+        $stmt->execute(['user_id' => $tgId, 'bot_id' => getCurrentBotId()]);
         $alerts = $stmt->fetchAll();
         
         $unreadCount = 0;
@@ -122,8 +147,8 @@ if ($route === '/app/alerts/mark-read') {
     }
     
     try {
-        $stmt = $pdo->prepare('UPDATE alerts SET is_read = 1 WHERE user_id = :user_id');
-        $stmt->execute(['user_id' => $tgId]);
+        $stmt = $pdo->prepare('UPDATE alerts SET is_read = 1 WHERE user_id = :user_id AND bot_id = :bot_id');
+        $stmt->execute(['user_id' => $tgId, 'bot_id' => getCurrentBotId()]);
         echo json_encode(['success' => true]);
     } catch (Exception $e) {
         echo json_encode(['success' => false]);
@@ -134,7 +159,7 @@ if ($route === '/app/alerts/mark-read') {
 // Route: /app/auth (POST)
 if ($route === '/app/auth') {
     $initData = isset($requestData['initData']) ? $requestData['initData'] : '';
-    $userIdFallback = isset($requestData['user_id']) ? $requestData['user_id'] : 'unauth_local_user';
+    $userIdFallback = isset($requestData['user_id']) ? $requestData['user_id'] : '999999999999';
     
     $tgUser = getTelegramUser($initData);
     $tgId = $tgUser && isset($tgUser['id']) ? (string)$tgUser['id'] : null;
@@ -148,10 +173,13 @@ if ($route === '/app/auth') {
     $username = $tgUser && isset($tgUser['username']) ? $tgUser['username'] : 'local_user';
     $photoUrl = $tgUser && isset($tgUser['photo_url']) ? $tgUser['photo_url'] : '';
     
+    // Force currentBotId evaluation BEFORE user lookup to make sure session/globals are populated
+    $botId = getCurrentBotId();
+    
     try {
         // Look up user
-        $stmt = $pdo->prepare('SELECT * FROM auth WHERE tg_id = :tg_id');
-        $stmt->execute(['tg_id' => $tgId]);
+        $stmt = $pdo->prepare('SELECT * FROM auth WHERE tg_id = :tg_id AND bot_id = :bot_id');
+        $stmt->execute(['tg_id' => $tgId, 'bot_id' => $botId]);
         $user = $stmt->fetch();
         
         if (!$user) {
@@ -161,11 +189,12 @@ if ($route === '/app/auth') {
             $newRefCode = "REF{$randomHex}{$idSuffix}";
             
             $stmt = $pdo->prepare("
-                INSERT INTO auth (tg_id, username, first_name, last_name, photo_url, balance, auth_provider, last_login, referral_code) 
-                VALUES (:tg_id, :username, :first_name, :last_name, :photo_url, 0.00, 'telegram', NOW(), :referral_code)
+                INSERT INTO auth (tg_id, bot_id, username, first_name, last_name, photo_url, balance, auth_provider, last_login, referral_code) 
+                VALUES (:tg_id, :bot_id, :username, :first_name, :last_name, :photo_url, 0.00, 'telegram', NOW(), :referral_code)
             ");
             $stmt->execute([
                 'tg_id'         => $tgId,
+                'bot_id'        => $botId,
                 'username'      => $username,
                 'first_name'    => $firstName,
                 'last_name'     => $lastName,
@@ -179,8 +208,8 @@ if ($route === '/app/auth') {
             } catch (Exception $e) {}
             
             // Fetch newly created user
-            $stmt = $pdo->prepare('SELECT * FROM auth WHERE tg_id = :tg_id');
-            $stmt->execute(['tg_id' => $tgId]);
+            $stmt = $pdo->prepare('SELECT * FROM auth WHERE tg_id = :tg_id AND bot_id = :bot_id');
+            $stmt->execute(['tg_id' => $tgId, 'bot_id' => $botId]);
             $user = $stmt->fetch();
         } else {
             // User exists, update referral code if missing
@@ -190,27 +219,28 @@ if ($route === '/app/auth') {
                 $idSuffix = substr($tgId, -3);
                 $refCode = "REF{$randomHex}{$idSuffix}";
                 
-                $stmt = $pdo->prepare('UPDATE auth SET referral_code = :ref_code WHERE tg_id = :tg_id');
-                $stmt->execute(['ref_code' => $refCode, 'tg_id' => $tgId]);
+                $stmt = $pdo->prepare('UPDATE auth SET referral_code = :ref_code WHERE tg_id = :tg_id AND bot_id = :bot_id');
+                $stmt->execute(['ref_code' => $refCode, 'tg_id' => $tgId, 'bot_id' => $botId]);
             }
             
             // Update last login details
             $stmt = $pdo->prepare('
                 UPDATE auth 
                 SET username = :username, first_name = :first_name, last_name = :last_name, photo_url = :photo_url, last_login = NOW() 
-                WHERE tg_id = :tg_id
+                WHERE tg_id = :tg_id AND bot_id = :bot_id
             ');
             $stmt->execute([
                 'username'   => $username,
                 'first_name' => $firstName,
                 'last_name'  => $lastName,
                 'photo_url'  => $photoUrl,
-                'tg_id'      => $tgId
+                'tg_id'      => $tgId,
+                'bot_id'     => $botId
             ]);
             
             // Re-fetch updated user
-            $stmt = $pdo->prepare('SELECT * FROM auth WHERE tg_id = :tg_id');
-            $stmt->execute(['tg_id' => $tgId]);
+            $stmt = $pdo->prepare('SELECT * FROM auth WHERE tg_id = :tg_id AND bot_id = :bot_id');
+            $stmt->execute(['tg_id' => $tgId, 'bot_id' => $botId]);
             $user = $stmt->fetch();
         }
         
@@ -225,6 +255,7 @@ if ($route === '/app/auth') {
             'user' => [
                 'id'             => $user['tg_id'],
                 'tg_id'          => $user['tg_id'],
+                'bot_id'         => $user['bot_id'],
                 'username'       => !empty($user['username']) ? $user['username'] : $username,
                 'first_name'     => !empty($user['first_name']) ? $user['first_name'] : $firstName,
                 'last_name'      => !empty($user['last_name']) ? $user['last_name'] : $lastName,

@@ -4,7 +4,8 @@ import type {
     DepositResponse, AlertsResponse, StatusSyncResponse,
     CustomField,
 } from './types';
-import { getInitDataRaw, getInitDataString } from './helpers/telegram';
+import { getInitDataRaw, getInitDataString, getTelegramBotId } from './helpers/telegram';
+import { retrieveLaunchParams } from '@telegram-apps/sdk-react';
 
 export const NODE_API_URL = import.meta.env.VITE_NODE_API_URL || 'https://paxyoback.infinityfreeapp.com';
 
@@ -23,7 +24,7 @@ async function nodeApiFetch<T>(
     options?: RequestInit
 ): Promise<T> {
     let url = `${NODE_API_URL}${endpoint}`;
-    
+
     // Prepare headers
     const headers: Record<string, string> = {
         'Content-Type': 'application/json',
@@ -33,21 +34,28 @@ async function nodeApiFetch<T>(
     const initData = getInitDataRaw() || '';
     let body = options?.body;
 
-    // Auto-inject initData
+    // Detect botId directly from native SDK or launch parameters URL/fallback
+    const botId = getTelegramBotId() || '';
+
+    // Auto-injecdddt initData and bot_id
     if (options?.method === 'POST' || options?.method === 'PUT') {
         if (typeof body === 'string') {
             try {
                 const parsed = JSON.parse(body);
                 if (!parsed.initData) parsed.initData = initData;
+                if (botId && !parsed.bot_id) parsed.bot_id = botId;
                 body = JSON.stringify(parsed);
-            } catch(e) {}
+            } catch (e) { }
         } else if (!body) {
-            body = JSON.stringify({ initData });
+            body = JSON.stringify({ initData, ...(botId ? { bot_id: botId } : {}) });
         }
     } else {
-        // GET requests: append initData to query params
+        // GET requests: append initData and bot_id to query params
         const sep = url.includes('?') ? '&' : '?';
         url += `${sep}initData=${encodeURIComponent(initData)}`;
+        if (botId) {
+            url += `&bot_id=${encodeURIComponent(botId)}`;
+        }
     }
 
     debug('[API] Fetching:', url);
@@ -59,7 +67,7 @@ async function nodeApiFetch<T>(
         controller = new AbortController();
         signal = controller.signal;
     }
-    
+
     const timeoutId = setTimeout(() => {
         if (controller) controller.abort();
     }, 15000);
@@ -121,10 +129,10 @@ export async function getServices(useCache = true): Promise<Service[]> {
                     try {
                         const parsed = JSON.parse(cached);
                         if (Array.isArray(parsed)) return parsed;
-                    } catch(e) {}
+                    } catch (e) { }
                 }
             }
-        } catch (e) {}
+        } catch (e) { }
     }
 
     try {
@@ -141,7 +149,7 @@ export async function getServices(useCache = true): Promise<Service[]> {
             try {
                 const parsed = JSON.parse(cached);
                 if (Array.isArray(parsed)) return parsed;
-            } catch(e) {}
+            } catch (e) { }
         }
         return [];
     }
@@ -165,7 +173,7 @@ export async function getServicesByCategory(category?: string, ids?: number[]): 
     const params = new URLSearchParams();
     if (category) params.append('category', category);
     if (ids && ids.length > 0) params.append('ids', ids.join(','));
-    
+
     const qs = params.toString() ? `?${params.toString()}` : '';
     const data = await nodeApiFetch<any>(`/services${qs}`);
     return Array.isArray(data) ? data : [];

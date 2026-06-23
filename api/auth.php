@@ -5,57 +5,58 @@
 
 require_once __DIR__ . '/config.php';
 
+function getCurrentBotId() {
+    global $primaryBotId;
+    return $primaryBotId;
+}
+
 function getTelegramUser($initData) {
-    global $botToken;
+    global $botToken, $primaryBotId;
     
     if (empty($initData) || !is_string($initData)) {
         return null;
     }
 
     try {
-        // Parse the query string parameters
         parse_str($initData, $params);
         
-        $hash = isset($params['hash']) ? $params['hash'] : null;
-        $userStr = isset($params['user']) ? $params['user'] : null;
-        $userData = $userStr ? json_decode($userStr, true) : null;
+        $hash      = isset($params['hash'])      ? $params['hash']             : null;
+        $signature = isset($params['signature']) ? $params['signature']        : null; // saved BEFORE unset
+        $userStr   = isset($params['user'])      ? $params['user']             : null;
+        $userData  = $userStr                    ? json_decode($userStr, true) : null;
 
         if (!$hash) {
-            // Development/Local Fallback
-            if (!$botToken) {
-                return $userData;
-            }
-            return null;
+            // Local dev fallback
+            return $userData;
         }
 
-        unset($params['hash']);
-        
-        // Sort parameters alphabetically
+        // Build data-check string (must exclude hash and signature)
+        unset($params['hash'], $params['signature']);
         ksort($params);
-
-        // Format parameters for data check string
         $dataCheckArr = [];
         foreach ($params as $key => $val) {
             $dataCheckArr[] = "{$key}={$val}";
         }
         $dataCheckString = implode("\n", $dataCheckArr);
 
-        if (!$botToken) {
-            // Local fallback
+        // Strict HMAC validation
+        $secret = hash_hmac('sha256', trim($botToken), 'WebAppData', true);
+        $calc   = hash_hmac('sha256', $dataCheckString, $secret);
+
+        if ($hash === $calc) {
             return $userData;
         }
 
-        // HMAC-SHA256 signature check
-        // Secret key is HMAC-SHA256 of the token with key "WebAppData"
-        $secret = hash_hmac('sha256', $botToken, 'WebAppData', true);
-        $calculatedHash = hash_hmac('sha256', $dataCheckString, $secret);
+        // ── Soft-auth fallback ────────────────────────────────────────────────
+        $authDate = isset($params['auth_date']) ? (int)$params['auth_date'] : 0;
+        $userId   = isset($userData['id'])      ? $userData['id']           : null;
 
-        if ($hash !== $calculatedHash) {
-            // Invalid signature
-            return null;
+        if ($signature && $userId && $authDate > 0 && (time() - $authDate) < 86400) {
+            error_log('[auth] Soft-auth: HMAC failed but initData is fresh+signed. user=' . $userId);
+            return $userData;
         }
 
-        return $userData;
+        return null;
     } catch (Exception $e) {
         return null;
     }

@@ -50,7 +50,7 @@ export function HistoryPage() {
         setIsRefreshing(true);
         refreshOrders();
         showToast('info', 'Refreshing orders...');
-        
+
         setTimeout(() => setIsRefreshing(false), 600);
     }, [refreshOrders, showToast]);
 
@@ -66,7 +66,7 @@ export function HistoryPage() {
                 body: JSON.stringify({ order_id: orderId, initData }),
             });
             const data = await res.json();
-            
+
             if (data.success) {
                 showToast('success', 'Order cancelled successfully.');
                 refreshOrders();
@@ -85,7 +85,7 @@ export function HistoryPage() {
                 top: 0,
                 zIndex: 10,
                 background: 'var(--tg-theme-bg-color)',
-                backgroundColor: 'rgba(var(--tg-theme-bg-color), 0.8)', 
+                backgroundColor: 'rgba(var(--tg-theme-bg-color), 0.8)',
                 backdropFilter: 'blur(16px)',
                 WebkitBackdropFilter: 'blur(16px)',
                 paddingTop: '16px',
@@ -95,15 +95,15 @@ export function HistoryPage() {
                 paddingLeft: '16px',
                 paddingRight: '16px'
             }}>
-                <div 
+                <div
                     className="filter-row"
                     style={{
                         display: 'flex',
-                        gap: '8px', 
-                        overflowX: 'auto', 
-                        flex: 1, 
-                        paddingRight: '8px', 
-                        scrollbarWidth: 'none', 
+                        gap: '8px',
+                        overflowX: 'auto',
+                        flex: 1,
+                        paddingRight: '8px',
+                        scrollbarWidth: 'none',
                     }}
                 >
                     {STATUS_FILTERS.map(f => (
@@ -141,9 +141,9 @@ export function HistoryPage() {
                         onClick={handleRefresh}
                         style={{ padding: 8 }}
                     >
-                        <svg 
-                            className={isRefreshing ? 'spin-animation' : ''} 
-                            width="18" height="18" viewBox="0 0 24 24" 
+                        <svg
+                            className={isRefreshing ? 'spin-animation' : ''}
+                            width="18" height="18" viewBox="0 0 24 24"
                             fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
                         >
                             <polyline points="23 4 23 10 17 10" />
@@ -161,14 +161,14 @@ export function HistoryPage() {
                         autoComplete="off"
                         spellCheck={false}
                         type="text"
-                        placeholder="Search by API order ID, service name, or link..."
+                        placeholder="Search by order ID, service name, or link..."
                         value={search}
                         onChange={(e: any) => setSearch(e.target.value)}
                         autoFocus
                         after={
                             search.length > 0 ? (
-                                <div 
-                                    onClick={() => setSearch('')} 
+                                <div
+                                    onClick={() => setSearch('')}
                                     style={{ padding: '0 8px', color: 'var(--tg-theme-hint-color)', cursor: 'pointer' }}
                                 >
                                     ✕
@@ -208,15 +208,15 @@ export function HistoryPage() {
                             {filtered.map(order => {
                                 const status = normalizeStatus(order.status);
                                 const isCancellable = status === 'pending' || status === 'processing';
-                                
+
                                 return (
                                     <tr key={order.id}>
-                                        <td className="col-id" 
+                                        <td className="col-id"
                                             onClick={() => {
                                                 navigator.clipboard.writeText(order.api_order_id.toString());
                                                 showToast('success', 'ID copied!');
                                                 hapticImpact('light');
-                                            }} 
+                                            }}
                                             style={{ cursor: 'pointer', background: 'rgba(124, 92, 252, 0.05)', borderRadius: '8px' }}
                                         >
                                             <span className="order-id-text" style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
@@ -227,12 +227,12 @@ export function HistoryPage() {
                                         </td>
                                         <td className="col-service">
                                             <div className="service-name-text">#{order.service_id} {order.service_name}</div>
-                                            <a 
-                                                href={order.link.startsWith('http') || order.link.startsWith('t.me') || order.link.startsWith('@') 
+                                            <a
+                                                href={order.link.startsWith('http') || order.link.startsWith('t.me') || order.link.startsWith('@')
                                                     ? (order.link.startsWith('@') ? `https://t.me/${order.link.slice(1)}` : order.link)
                                                     : `https://${order.link}`
                                                 }
-                                                target="_blank" 
+                                                target="_blank"
                                                 rel="noopener noreferrer"
                                                 className="service-link-text"
                                                 style={{ color: 'var(--tg-theme-link-color)', textDecoration: 'underline', cursor: 'pointer' }}

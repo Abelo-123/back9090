@@ -739,7 +739,7 @@ mark { background:rgba(124,92,252,0.3); color:var(--tg-theme-text-color,#f0f0f5)
 .deposit-card__amount { font-size:14px; font-weight:700; color:var(--color-success); }
 
 @keyframes marquee {
-  0% { transform: translateX(100%); }
+  0%, 10% { transform: translateX(100%); }
   100% { transform: translateX(-100%); }
 }
 
@@ -749,7 +749,7 @@ mark { background:rgba(124,92,252,0.3); color:var(--tg-theme-text-color,#f0f0f5)
   animation: marquee 15s linear infinite;
   font-size: 13px;
   color: var(--tg-theme-text-color, #fff);
-  padding-left: 100%;
+  padding-left: 0;
 }
 
 .notification-page {
@@ -1543,5 +1543,13 @@ mark { background:rgba(124,92,252,0.3); color:var(--tg-theme-text-color,#f0f0f5)
     height: 120px;
     width: 100%;
     pointer-events: none;
-} 
- 
+} 
+
+.modal-color-item {
+    transition: transform 0.1s ease, background-color 0.15s ease;
+}
+
+.modal-color-item:active {
+    transform: scale(0.98);
+    opacity: 0.9;
+}

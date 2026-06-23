@@ -245,60 +245,66 @@ export function getInitDataUser() {
     }
 }
 
-export function getInitDataRaw(): string | undefined {
+/**
+ * Retrieves the current bot ID directly from the Telegram WebApp JS SDK
+ */
+export function getTelegramBotId(): string | null {
     try {
-        const state = initData.state();
-        if (state) {
-            const params = new URLSearchParams();
-            if (state.auth_date) {
-                const dateVal = state.auth_date as any;
-                const authDateVal = dateVal instanceof Date 
-                    ? Math.floor(dateVal.getTime() / 1000).toString() 
-                    : String(dateVal);
-                params.append('auth_date', authDateVal);
-            }
-            if (state.hash) params.append('hash', state.hash);
-            if (state.signature) params.append('signature', state.signature);
-            if (state.user) params.append('user', JSON.stringify(state.user));
-            if (state.receiver) params.append('receiver', JSON.stringify(state.receiver));
-            if (state.chat) params.append('chat', JSON.stringify(state.chat));
-            if (state.start_param) params.append('start_param', state.start_param);
-            return params.toString();
+        // 1. Try to read from native Telegram WebApp window object
+        const tg = (window as any).Telegram?.WebApp;
+        if (tg && tg.initDataUnsafe && tg.initDataUnsafe.receiver && tg.initDataUnsafe.receiver.id) {
+            return String(tg.initDataUnsafe.receiver.id);
         }
-        return undefined;
-    } catch {
-        return undefined;
-    }
+        
+        // 2. Try retrieveLaunchParams
+        const lp = retrieveLaunchParams() as any;
+        if (lp.initData && lp.initData.receiver && lp.initData.receiver.id) {
+            return String(lp.initData.receiver.id);
+        }
+    } catch (e) {}
+    
+    // 3. Fallback to parsing URL parameters
+    const urlParams = new URLSearchParams(window.location.search);
+    return urlParams.get('bot_id') || null;
 }
 
 let _cachedInitDataString: string | null = null;
 
-export async function getInitDataString(): Promise<string> {
-    if (_cachedInitDataString !== null) return _cachedInitDataString;
-    try {
-        const state = initData.state();
-        if (state) {
-            const params = new URLSearchParams();
-            if (state.auth_date) {
-                const dateVal = state.auth_date as any;
-                const authDateVal = dateVal instanceof Date 
-                    ? Math.floor(dateVal.getTime() / 1000).toString() 
-                    : String(dateVal);
-                params.append('auth_date', authDateVal);
-            }
-            if (state.hash) params.append('hash', state.hash);
-            if (state.signature) params.append('signature', state.signature);
-            if (state.user) params.append('user', JSON.stringify(state.user));
-            if (state.receiver) params.append('receiver', JSON.stringify(state.receiver));
-            if (state.chat) params.append('chat', JSON.stringify(state.chat));
-            if (state.start_param) params.append('start_param', state.start_param);
-            _cachedInitDataString = params.toString();
-            return _cachedInitDataString;
-        }
-        return '';
-    } catch {
-        return '';
+// Eagerly try to cache initData from launch parameters on import
+try {
+    const raw = retrieveLaunchParams().initDataRaw;
+    if (typeof raw === 'string') {
+        _cachedInitDataString = raw;
     }
+} catch (e) {}
+
+export function getInitDataRaw(): string | undefined {
+    if (_cachedInitDataString) return _cachedInitDataString;
+
+    try {
+        const raw = retrieveLaunchParams().initDataRaw;
+        if (typeof raw === 'string') {
+            _cachedInitDataString = raw;
+            return raw;
+        }
+    } catch (e) {}
+
+    try {
+        const raw = typeof (initData as any).raw === 'function'
+            ? (initData as any).raw()
+            : (initData as any).raw;
+        if (typeof raw === 'string') {
+            _cachedInitDataString = raw;
+            return raw;
+        }
+    } catch (e) {}
+
+    return undefined;
+}
+
+export async function getInitDataString(): Promise<string> {
+    const raw = getInitDataRaw();
+    return raw || '';
 }
 
 // ─── Mini App Lifecycle ─────────────────────────────────────
@@ -400,7 +406,7 @@ export async function showPopup(options: {
     title?: string;
     message: string;
     buttons?: PopupButton[];
-}): Promise<string | null> {
+    }): Promise<string | null> {
     try {
         if (popup.show.isAvailable()) {
             return await popup.show({

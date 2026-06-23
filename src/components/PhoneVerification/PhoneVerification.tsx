@@ -6,7 +6,7 @@ import './PhoneVerification.css';
 
 export function PhoneVerification() {
     const appContext = useApp();
-    const { user, showToast } = appContext;
+    const { user, setUser, showToast } = appContext;
     const [phoneNumber, setPhoneNumber] = useState(user?.phone_number || '');
     const [otp, setOtp] = useState('');
     const [step, setStep] = useState<'input' | 'verify' | 'verified'>(user?.phone_verified ? 'verified' : 'input');
@@ -22,10 +22,18 @@ export function PhoneVerification() {
     }
 
     const handleSendOTP = async () => {
-        if (!phoneNumber || phoneNumber.length < 9) {
+        let formattedPhone = phoneNumber.trim().replace(/\D/g, '');
+        if (formattedPhone.startsWith('09')) {
+            formattedPhone = '2519' + formattedPhone.substring(2);
+        }
+
+        if (!formattedPhone || formattedPhone.length < 9) {
             showToast('error', 'Please enter a valid phone number (e.g., 251911234567)');
             return;
         }
+
+        // Update state with formatted number
+        setPhoneNumber(formattedPhone);
 
         setIsLoading(true);
         try {
@@ -33,7 +41,7 @@ export function PhoneVerification() {
             const res = await fetch(`${import.meta.env.VITE_NODE_API_URL || 'https://paxyoback.infinityfreeapp.com'}/otp/send`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ initData, phone_number: phoneNumber })
+                body: JSON.stringify({ initData, phone_number: formattedPhone })
             });
             const data = await res.json();
             if (data.success) {
@@ -67,8 +75,12 @@ export function PhoneVerification() {
             if (data.success) {
                 showToast('success', 'Phone verified successfully!');
                 setStep('verified');
-                if ('refreshUser' in appContext && typeof (appContext as any).refreshUser === 'function') {
-                    (appContext as any).refreshUser();
+                if (user) {
+                    setUser({
+                        ...user,
+                        phone_number: phoneNumber,
+                        phone_verified: true
+                    });
                 }
             } else {
                 showToast('error', data.error || 'Invalid OTP');
@@ -97,7 +109,12 @@ export function PhoneVerification() {
                         stretched 
                         onClick={handleSendOTP} 
                         loading={isLoading}
-                        style={{ marginTop: '10px' }}
+                        style={{ 
+                            marginTop: '10px',
+                            background: 'var(--accent-primary, #7c5cfc)',
+                            color: '#ffffff',
+                            border: 'none'
+                        }}
                     >
                         Send OTP
                     </Button>
@@ -114,20 +131,17 @@ export function PhoneVerification() {
                         onChange={(e: any) => setOtp(e.target.value.replace(/\D/g, ''))}
                         className="verification-input"
                     />
-                    <div style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
-                        <Button 
-                            mode="outline" 
-                            size="m" 
-                            onClick={() => setStep('input')}
-                            disabled={isLoading}
-                        >
-                            Back
-                        </Button>
+                    <div style={{ marginTop: '10px' }}>
                         <Button 
                             size="m" 
                             stretched 
                             onClick={handleVerifyOTP} 
                             loading={isLoading}
+                            style={{
+                                background: 'var(--accent-primary, #7c5cfc)',
+                                color: '#ffffff',
+                                border: 'none'
+                            }}
                         >
                             Verify OTP
                         </Button>

@@ -127,6 +127,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const { data: qOrders = [], refetch: refreshOrders } = useQuery<Order[]>({
         queryKey: ['orders'],
         queryFn: async () => {
+            try {
+                await api.checkOrderStatus();
+            } catch (e) {
+                console.error('[Orders Sync] Sync with provider failed:', e);
+            }
             const data = await api.getOrders();
             return data.orders || [];
         },
@@ -285,6 +290,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
                                 referral_code: authResponse.user.referral_code,
                                 referred_by: authResponse.user.referred_by,
                                 refers: authResponse.user.refers,
+                                phone_number: authResponse.user.phone_number,
+                                phone_verified: authResponse.user.phone_verified,
                             });
                         }
                     }).catch(() => {

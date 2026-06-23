@@ -1,12 +1,31 @@
 import { useState, useRef, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Section, Cell } from '@telegram-apps/telegram-ui';
+import { PhoneVerification } from '../../components/PhoneVerification/PhoneVerification';
 import * as api from '../../api';
 
 interface MorePageProps {
     themeOverride: 'auto' | 'light' | 'dark';
     setThemeOverride: (t: 'auto' | 'light' | 'dark') => void;
 }
+
+const tgColors = [
+  { name: 'Background Color', varName: '--tg-theme-bg-color', paramName: 'bg_color', desc: 'Main app background' },
+  { name: 'Text Color', varName: '--tg-theme-text-color', paramName: 'text_color', desc: 'Main text color' },
+  { name: 'Hint Color', varName: '--tg-theme-hint-color', paramName: 'hint_color', desc: 'Helper labels, placeholders' },
+  { name: 'Link Color', varName: '--tg-theme-link-color', paramName: 'link_color', desc: 'Hyperlinks' },
+  { name: 'Accent Text Color', varName: '--tg-theme-accent-text-color', paramName: 'accent_text_color', desc: 'Highlighted text/accents' },
+  { name: 'Button Color', varName: '--tg-theme-button-color', paramName: 'button_color', desc: 'Action button background' },
+  { name: 'Button Text Color', varName: '--tg-theme-button-text-color', paramName: 'button_text_color', desc: 'Action button text' },
+  { name: 'Destructive Text Color', varName: '--tg-theme-destructive-text-color', paramName: 'destructive_text_color', desc: 'Error messages & warnings' },
+  { name: 'Secondary Background', varName: '--tg-theme-secondary-bg-color', paramName: 'secondary_bg_color', desc: 'Gutters & section borders' },
+  { name: 'Header Background', varName: '--tg-theme-header-bg-color', paramName: 'header_bg_color', desc: 'Top navigation bar background' },
+  { name: 'Bottom Bar Background', varName: '--tg-theme-bottom-bar-bg-color', paramName: 'bottom_bar_bg_color', desc: 'Bottom tab bar background' },
+  { name: 'Section Background', varName: '--tg-theme-section-bg-color', paramName: 'section_bg_color', desc: 'Lists & card backgrounds' },
+  { name: 'Section Header Text', varName: '--tg-theme-section-header-text-color', paramName: 'section_header_text_color', desc: 'Group headers in lists' },
+  { name: 'Section Separator', varName: '--tg-theme-section-separator-color', paramName: 'section_separator_color', desc: 'Dividers & separators' },
+  { name: 'Subtitle Text Color', varName: '--tg-theme-subtitle-text-color', paramName: 'subtitle_text_color', desc: 'Second level detail texts' },
+];
 
 export function MorePage({ themeOverride, setThemeOverride }: MorePageProps) {
     const {
@@ -32,6 +51,7 @@ export function MorePage({ themeOverride, setThemeOverride }: MorePageProps) {
     const [accountNumber, setAccountNumber] = useState('');
     const [withdrawAmount, setWithdrawAmount] = useState('');
     const [isRequestingWithdrawal, setIsRequestingWithdrawal] = useState(false);
+    const [showColorsModal, setShowColorsModal] = useState(false);
 
 
     const loadReferralStats = async () => {
@@ -216,229 +236,248 @@ export function MorePage({ themeOverride, setThemeOverride }: MorePageProps) {
                 </Cell>
             </Section>
 
-            {/* ─── Invite Friends ─── */}
-            <Section header="Invite Friends">
-                {user?.referral_code && (
-                    <Cell 
-                        subtitle="Share this code with your friends!"
-                        after={
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                <i 
-                                    className="fa fa-copy" 
-                                    style={{ fontSize: '14px', color: 'var(--tg-theme-hint-color)', cursor: 'pointer' }}
-                                    onClick={(e) => {
-                                        e.stopPropagation();
-                                        import('../../helpers/telegram').then(m => m.hapticSelection());
-                                        navigator.clipboard.writeText(user.referral_code || '');
-                                        showToast('success', 'Referral Code copied!');
-                                    }}
-                                />
-                            </div>
-                        }
-                        onClick={() => {
-                            import('../../helpers/telegram').then(m => m.hapticSelection());
-                            navigator.clipboard.writeText(user.referral_code || '');
-                            showToast('success', 'Referral Code copied!');
-                        }}
-                    >
-                        Your Code: <span style={{ fontWeight: 'bold' }}>{user.referral_code}</span>
-                    </Cell>
-                )}
-                {!user?.referred_by && (
-                    <div style={{ padding: '16px', background: 'var(--tg-theme-bg-color)' }}>
-                        <div style={{ marginBottom: '8px', fontSize: '14px', color: 'var(--tg-theme-hint-color)' }}>
-                            Have a referral code? Enter it below to get a 20 ETB bonus!
+            {/* ─── Affiliate / Referral Locking System ─── */}
+            {!user?.phone_verified ? (
+                <Section header="Affiliate Program">
+                    <div style={{ padding: '24px 16px', textAlign: 'center', background: 'var(--tg-theme-bg-color)' }}>
+                        <div style={{ fontSize: '16px', fontWeight: 'bold', color: 'var(--tg-theme-text-color)', marginBottom: '8px' }}>
+                            Affiliate Program
                         </div>
-                        <div style={{ display: 'flex', gap: '8px' }}>
-                            <input 
-                                value={referralInput}
-                                onChange={e => setReferralInput(e.target.value)}
-                                placeholder="Enter friend's code"
-                                style={{
-                                    flex: 1,
-                                    padding: '8px 12px',
-                                    borderRadius: '8px',
-                                    border: '1px solid var(--tg-theme-hint-color)',
-                                    background: 'var(--tg-theme-secondary-bg-color)',
-                                    color: 'var(--tg-theme-text-color)',
-                                    outline: 'none'
-                                }}
-                            />
-                            <button 
-                                onClick={handleApplyReferral}
-                                disabled={isApplyingRef || !referralInput.trim()}
-                                style={{
-                                    padding: '8px 16px',
-                                    borderRadius: '8px',
-                                    background: 'var(--tg-theme-button-color)',
-                                    color: 'var(--tg-theme-button-text-color)',
-                                    border: 'none',
-                                    fontWeight: 'bold',
-                                    opacity: (isApplyingRef || !referralInput.trim()) ? 0.6 : 1
-                                }}
-                            >
-                                {isApplyingRef ? '...' : 'Apply'}
-                            </button>
+                        <div style={{ fontSize: '13px', color: 'var(--tg-theme-hint-color)', marginBottom: '20px', lineHeight: '1.4' }}>
+                            Verify your phone number to access the Affiliate Program
                         </div>
+                        <PhoneVerification />
                     </div>
-                )}
-            </Section>
-
-            {/* ─── Referral Earnings Dashboard ─── */}
-            <Section 
-                header={
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
-                        <span>Referral Earnings</span>
-                        <button 
-                            onClick={loadReferralStats}
-                            disabled={isLoadingStats}
-                            style={{
-                                background: 'transparent',
-                                border: 'none',
-                                color: 'var(--tg-theme-button-color)',
-                                cursor: 'pointer',
-                                fontSize: '13px',
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '4px',
-                                padding: '4px 8px',
-                                fontWeight: 'bold'
-                            }}
-                        >
-                            <i className={`fa fa-refresh ${isLoadingStats ? 'fa-spin' : ''}`} />
-                            {isLoadingStats ? 'Refreshing...' : 'Refresh'}
-                        </button>
-                    </div>
-                }
-            >
-                <div style={{ padding: '16px', background: 'var(--tg-theme-bg-color)' }}>
-                    <div style={{ 
-                        display: 'flex', 
-                        justifyContent: 'space-between', 
-                        alignItems: 'center',
-                        background: 'var(--tg-theme-secondary-bg-color)',
-                        padding: '12px',
-                        borderRadius: '8px',
-                        marginBottom: '16px'
-                    }}>
-                        <span style={{ fontSize: '14px', color: 'var(--tg-theme-hint-color)' }}>Total Commission Earned:</span>
-                        <span style={{ fontSize: '18px', fontWeight: 'bold', color: 'var(--tg-theme-button-color)' }}>
-                            {(refStats?.totalEarned || 0).toFixed(2)} ETB
-                        </span>
-                    </div>
-
-                    {!refStats || refStats.referredList.length === 0 ? (
-                        <div style={{ textAlign: 'center', padding: '16px 0', color: 'var(--tg-theme-hint-color)', fontSize: '13px' }}>
-                            No referred friends yet. Share your code to earn 7% of their deposits!
-                        </div>
-                    ) : (
-                        <div style={{ overflowX: 'auto' }}>
-                            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', textAlign: 'left' }}>
-                                <thead>
-                                    <tr style={{ borderBottom: '1px solid var(--tg-theme-secondary-bg-color)', color: 'var(--tg-theme-hint-color)' }}>
-                                        <th style={{ padding: '8px 4px' }}>Friend</th>
-                                        <th style={{ padding: '8px 4px', textAlign: 'center' }}>Deposits</th>
-                                        <th style={{ padding: '8px 4px', textAlign: 'right' }}>7% Commission</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {refStats.referredList.map((refUser, idx) => (
-                                        <tr key={idx} style={{ borderBottom: '1px solid var(--tg-theme-secondary-bg-color)' }}>
-                                            <td style={{ padding: '8px 4px', fontWeight: '500' }}>
-                                                {refUser.name}
-                                            </td>
-                                            <td style={{ padding: '8px 4px', textAlign: 'center' }}>
-                                                {refUser.deposit_count}
-                                            </td>
-                                            <td style={{ padding: '8px 4px', textAlign: 'right', fontWeight: 'bold', color: 'var(--tg-theme-button-color)' }}>
-                                                {refUser.commission_earned.toFixed(2)} ETB
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                    )}
-                    {/* Withdrawable Commission & History */}
-                    <div style={{
-                        marginTop: '20px',
-                        borderTop: '1px dashed var(--tg-theme-secondary-bg-color)',
-                        paddingTop: '16px'
-                    }}>
-                        <div style={{ 
-                            display: 'flex', 
-                            justifyContent: 'space-between', 
-                            alignItems: 'center',
-                            background: 'var(--tg-theme-secondary-bg-color)',
-                            padding: '12px',
-                            borderRadius: '8px',
-                            marginBottom: '12px'
-                        }}>
-                            <div>
-                                <span style={{ fontSize: '13px', color: 'var(--tg-theme-hint-color)', display: 'block' }}>Withdrawable Commission:</span>
-                                <span style={{ fontSize: '16px', fontWeight: 'bold', color: '#00d68f' }}>
-                                    {withdrawableBalance.toFixed(2)} ETB
-                                </span>
-                            </div>
-                            <button
+                </Section>
+            ) : (
+                <>
+                    {/* ─── Invite Friends ─── */}
+                    <Section header="Invite Friends">
+                        {user?.referral_code && (
+                            <Cell 
+                                subtitle="Share this code with your friends!"
+                                after={
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                        <i 
+                                            className="fa fa-copy" 
+                                            style={{ fontSize: '14px', color: 'var(--tg-theme-hint-color)', cursor: 'pointer' }}
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                import('../../helpers/telegram').then(m => m.hapticSelection());
+                                                navigator.clipboard.writeText(user.referral_code || '');
+                                                showToast('success', 'Referral Code copied!');
+                                            }}
+                                        />
+                                    </div>
+                                }
                                 onClick={() => {
                                     import('../../helpers/telegram').then(m => m.hapticSelection());
-                                    setShowWithdrawModal(true);
-                                }}
-                                disabled={withdrawableBalance <= 0}
-                                style={{
-                                    padding: '8px 16px',
-                                    borderRadius: '8px',
-                                    background: withdrawableBalance <= 0 ? 'rgba(255,255,255,0.05)' : 'var(--tg-theme-button-color)',
-                                    color: withdrawableBalance <= 0 ? 'var(--tg-theme-hint-color)' : 'var(--tg-theme-button-text-color)',
-                                    border: 'none',
-                                    fontWeight: 'bold',
-                                    cursor: withdrawableBalance <= 0 ? 'not-allowed' : 'pointer'
+                                    navigator.clipboard.writeText(user.referral_code || '');
+                                    showToast('success', 'Referral Code copied!');
                                 }}
                             >
-                                Withdraw
-                            </button>
-                        </div>
-
-                        {withdrawalHistory.length > 0 && (
-                            <div style={{ marginTop: '16px' }}>
-                                <div style={{ fontSize: '12px', color: 'var(--tg-theme-hint-color)', fontWeight: 'bold', marginBottom: '8px' }}>Withdrawal Requests</div>
-                                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '180px', overflowY: 'auto' }}>
-                                    {withdrawalHistory.map((item) => (
-                                        <div key={item.id} style={{
-                                            background: 'var(--tg-theme-secondary-bg-color)',
+                                Your Code: <span style={{ fontWeight: 'bold' }}>{user.referral_code}</span>
+                            </Cell>
+                        )}
+                        {!user?.referred_by && (
+                            <div style={{ padding: '16px', background: 'var(--tg-theme-bg-color)' }}>
+                                <div style={{ marginBottom: '8px', fontSize: '14px', color: 'var(--tg-theme-hint-color)' }}>
+                                    Have a referral code? Enter it below to get a 20% bonus on your first deposit!
+                                </div>
+                                <div style={{ display: 'flex', gap: '8px' }}>
+                                    <input 
+                                        value={referralInput}
+                                        onChange={e => setReferralInput(e.target.value)}
+                                        placeholder="Enter friend's code"
+                                        style={{
+                                            flex: 1,
                                             padding: '8px 12px',
                                             borderRadius: '8px',
-                                            display: 'flex',
-                                            justifyContent: 'space-between',
-                                            alignItems: 'center',
-                                            fontSize: '12px'
-                                        }}>
-                                            <div>
-                                                <div style={{ fontWeight: '500' }}>{item.bank_name} ({item.account_number.substring(0, 4)}...)</div>
-                                                <div style={{ fontSize: '10px', color: 'var(--tg-theme-hint-color)' }}>{new Date(item.created_at).toLocaleDateString()}</div>
-                                            </div>
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                                <span style={{ fontWeight: 'bold' }}>{Number(item.amount).toFixed(2)} ETB</span>
-                                                <span style={{ 
-                                                    fontSize: '9px', 
-                                                    fontWeight: 'bold',
-                                                    padding: '2px 6px',
-                                                    borderRadius: '4px',
-                                                    background: item.status === 'done' ? 'rgba(0,214,143,0.1)' : 'rgba(255,165,2,0.1)',
-                                                    color: item.status === 'done' ? '#00d68f' : '#ffa502'
-                                                }}>
-                                                    {item.status.toUpperCase()}
-                                                </span>
-                                            </div>
-                                        </div>
-                                    ))}
+                                            border: '1px solid var(--tg-theme-hint-color)',
+                                            background: 'var(--tg-theme-secondary-bg-color)',
+                                            color: 'var(--tg-theme-text-color)',
+                                            outline: 'none'
+                                        }}
+                                    />
+                                    <button 
+                                        onClick={handleApplyReferral}
+                                        disabled={isApplyingRef || !referralInput.trim()}
+                                        style={{
+                                            padding: '8px 16px',
+                                            borderRadius: '8px',
+                                            background: 'var(--tg-theme-button-color)',
+                                            color: 'var(--tg-theme-button-text-color)',
+                                            border: 'none',
+                                            fontWeight: 'bold',
+                                            opacity: (isApplyingRef || !referralInput.trim()) ? 0.6 : 1
+                                        }}
+                                    >
+                                        {isApplyingRef ? '...' : 'Apply'}
+                                    </button>
                                 </div>
                             </div>
                         )}
-                    </div>
-                </div>
-            </Section>
+                    </Section>
+
+                    {/* ─── Referral Earnings Dashboard ─── */}
+                    {user?.refers && user.refers.length > 0 && (
+                        <Section 
+                            header={
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+                                    <span>Referral Earnings</span>
+                                    <button 
+                                        onClick={loadReferralStats}
+                                        disabled={isLoadingStats}
+                                        style={{
+                                            background: 'transparent',
+                                            border: 'none',
+                                            color: 'var(--tg-theme-button-color)',
+                                            cursor: 'pointer',
+                                            fontSize: '13px',
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            gap: '4px',
+                                            padding: '4px 8px',
+                                            fontWeight: 'bold'
+                                        }}
+                                    >
+                                        <i className={`fa fa-refresh ${isLoadingStats ? 'fa-spin' : ''}`} />
+                                        {isLoadingStats ? 'Refreshing...' : 'Refresh'}
+                                    </button>
+                                </div>
+                            }
+                        >
+                            <div style={{ padding: '16px', background: 'var(--tg-theme-bg-color)' }}>
+                                <div style={{ 
+                                    display: 'flex', 
+                                    justifyContent: 'space-between', 
+                                    alignItems: 'center',
+                                    background: 'var(--tg-theme-secondary-bg-color)',
+                                    padding: '12px',
+                                    borderRadius: '8px',
+                                    marginBottom: '16px'
+                                }}>
+                                    <span style={{ fontSize: '14px', color: 'var(--tg-theme-hint-color)' }}>Total Commission Earned:</span>
+                                    <span style={{ fontSize: '18px', fontWeight: 'bold', color: 'var(--tg-theme-button-color)' }}>
+                                        {(refStats?.totalEarned || 0).toFixed(2)} ETB
+                                    </span>
+                                </div>
+
+                                {!refStats || refStats.referredList.length === 0 ? (
+                                    <div style={{ textAlign: 'center', padding: '16px 0', color: 'var(--tg-theme-hint-color)', fontSize: '13px' }}>
+                                        No referred friends yet. Share your code to earn 7% of their deposits!
+                                    </div>
+                                ) : (
+                                    <div style={{ overflowX: 'auto' }}>
+                                        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', textAlign: 'left' }}>
+                                            <thead>
+                                                <tr style={{ borderBottom: '1px solid var(--tg-theme-secondary-bg-color)', color: 'var(--tg-theme-hint-color)' }}>
+                                                    <th style={{ padding: '8px 4px' }}>Friend</th>
+                                                    <th style={{ padding: '8px 4px', textAlign: 'center' }}>Deposits</th>
+                                                    <th style={{ padding: '8px 4px', textAlign: 'right' }}>7% Commission</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {refStats.referredList.map((refUser, idx) => (
+                                                    <tr key={idx} style={{ borderBottom: '1px solid var(--tg-theme-secondary-bg-color)' }}>
+                                                        <td style={{ padding: '8px 4px', fontWeight: '500' }}>
+                                                            {refUser.name}
+                                                        </td>
+                                                        <td style={{ padding: '8px 4px', textAlign: 'center' }}>
+                                                            {refUser.deposit_count}
+                                                        </td>
+                                                        <td style={{ padding: '8px 4px', textAlign: 'right', fontWeight: 'bold', color: 'var(--tg-theme-button-color)' }}>
+                                                            {refUser.commission_earned.toFixed(2)} ETB
+                                                        </td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                )}
+                                {/* Withdrawable Commission & History */}
+                                <div style={{
+                                    marginTop: '20px',
+                                    borderTop: '1px dashed var(--tg-theme-secondary-bg-color)',
+                                    paddingTop: '16px'
+                                }}>
+                                    <div style={{ 
+                                        display: 'flex', 
+                                        justifyContent: 'space-between', 
+                                        alignItems: 'center',
+                                        background: 'var(--tg-theme-secondary-bg-color)',
+                                        padding: '12px',
+                                        borderRadius: '8px',
+                                        marginBottom: '12px'
+                                    }}>
+                                        <div>
+                                            <span style={{ fontSize: '13px', color: 'var(--tg-theme-hint-color)', display: 'block' }}>Withdrawable Commission:</span>
+                                            <span style={{ fontSize: '16px', fontWeight: 'bold', color: '#00d68f' }}>
+                                                {withdrawableBalance.toFixed(2)} ETB
+                                            </span>
+                                        </div>
+                                        <button
+                                            onClick={() => {
+                                                import('../../helpers/telegram').then(m => m.hapticSelection());
+                                                setShowWithdrawModal(true);
+                                            }}
+                                            disabled={withdrawableBalance <= 0}
+                                            style={{
+                                                padding: '8px 16px',
+                                                borderRadius: '8px',
+                                                background: withdrawableBalance <= 0 ? 'rgba(255,255,255,0.05)' : 'var(--tg-theme-button-color)',
+                                                color: withdrawableBalance <= 0 ? 'var(--tg-theme-hint-color)' : 'var(--tg-theme-button-text-color)',
+                                                border: 'none',
+                                                fontWeight: 'bold',
+                                                cursor: withdrawableBalance <= 0 ? 'not-allowed' : 'pointer'
+                                            }}
+                                        >
+                                            Withdraw
+                                        </button>
+                                    </div>
+
+                                    {withdrawalHistory.length > 0 && (
+                                        <div style={{ marginTop: '16px' }}>
+                                            <div style={{ fontSize: '12px', color: 'var(--tg-theme-hint-color)', fontWeight: 'bold', marginBottom: '8px' }}>Withdrawal Requests</div>
+                                            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '180px', overflowY: 'auto' }}>
+                                                {withdrawalHistory.map((item) => (
+                                                    <div key={item.id} style={{
+                                                        background: 'var(--tg-theme-secondary-bg-color)',
+                                                        padding: '8px 12px',
+                                                        borderRadius: '8px',
+                                                        display: 'flex',
+                                                        justifyContent: 'space-between',
+                                                        alignItems: 'center',
+                                                        fontSize: '12px'
+                                                    }}>
+                                                        <div>
+                                                            <div style={{ fontWeight: '500' }}>{item.bank_name} ({item.account_number.substring(0, 4)}...)</div>
+                                                            <div style={{ fontSize: '10px', color: 'var(--tg-theme-hint-color)' }}>{new Date(item.created_at).toLocaleDateString()}</div>
+                                                        </div>
+                                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                                            <span style={{ fontWeight: 'bold' }}>{Number(item.amount).toFixed(2)} ETB</span>
+                                                            <span style={{ 
+                                                                fontSize: '9px', 
+                                                                fontWeight: 'bold',
+                                                                padding: '2px 6px',
+                                                                borderRadius: '4px',
+                                                                background: item.status === 'done' ? 'rgba(0,214,143,0.1)' : 'rgba(255,165,2,0.1)',
+                                                                color: item.status === 'done' ? '#00d68f' : '#ffa502'
+                                                            }}>
+                                                                {item.status.toUpperCase()}
+                                                            </span>
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        </Section>
+                    )}
+                </>
+            )}
 
             {/* ─── Appearance ─── */}
             <Section header="Appearance">
@@ -480,6 +519,17 @@ export function MorePage({ themeOverride, setThemeOverride }: MorePageProps) {
                             </button>
                         ))}
                     </div>
+                </Cell>
+                <div style={{ height: '0.5px', background: 'var(--tg-theme-section-separator-color)', marginLeft: '16px' }} />
+                <Cell 
+                    subtitle="View all available Telegram UI variables"
+                    onClick={() => {
+                        import('../../helpers/telegram').then(m => m.hapticSelection());
+                        setShowColorsModal(true);
+                    }}
+                    after={<span style={{ color: 'var(--tg-theme-hint-color)', fontSize: '16px', fontWeight: 'bold' }}>›</span>}
+                >
+                    Built-in Theme Colors
                 </Cell>
             </Section>
 
@@ -780,6 +830,113 @@ export function MorePage({ themeOverride, setThemeOverride }: MorePageProps) {
                             >
                                 {isRequestingWithdrawal ? '...' : 'Submit'}
                             </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+            {showColorsModal && (
+                <div style={{
+                    position: 'fixed',
+                    top: 0, left: 0, right: 0, bottom: 0,
+                    background: 'rgba(0,0,0,0.65)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    zIndex: 9999,
+                    padding: '16px'
+                }}>
+                    <div style={{
+                        background: 'var(--tg-theme-bg-color, #1c1c2e)',
+                        color: 'var(--tg-theme-text-color, #ffffff)',
+                        padding: '20px',
+                        borderRadius: '16px',
+                        width: '100%',
+                        maxWidth: '440px',
+                        maxHeight: '80vh',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        boxShadow: '0 12px 32px rgba(0, 0, 0, 0.4)',
+                        border: '1px solid rgba(255, 255, 255, 0.08)'
+                    }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexShrink: 0 }}>
+                            <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 'bold' }}>Telegram Theme Colors</h3>
+                            <button 
+                                onClick={() => {
+                                    import('../../helpers/telegram').then(m => m.hapticSelection());
+                                    setShowColorsModal(false);
+                                }}
+                                style={{
+                                    background: 'rgba(255,255,255,0.08)',
+                                    border: 'none',
+                                    width: '32px',
+                                    height: '32px',
+                                    borderRadius: '50%',
+                                    color: 'var(--tg-theme-text-color, #fff)',
+                                    fontSize: '14px',
+                                    cursor: 'pointer',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center'
+                                }}
+                            >
+                                ✕
+                            </button>
+                        </div>
+                        
+                        <p style={{ fontSize: '12px', color: 'var(--tg-theme-hint-color, #8b8baf)', marginBottom: '16px', lineHeight: '1.4', flexShrink: 0 }}>
+                            These variables are automatically set by the Telegram client. Click any item to copy its CSS custom property.
+                        </p>
+
+                        <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '8px', paddingRight: '4px' }}>
+                            {tgColors.map((color, idx) => (
+                                <div 
+                                    key={idx}
+                                    onClick={() => {
+                                        import('../../helpers/telegram').then(m => m.hapticSelection());
+                                        navigator.clipboard.writeText(`var(${color.varName})`);
+                                        showToast('success', `${color.paramName} copied!`);
+                                    }}
+                                    style={{
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: '12px',
+                                        padding: '10px 12px',
+                                        borderRadius: '10px',
+                                        background: 'var(--tg-theme-secondary-bg-color, #252542)',
+                                        border: '1px solid rgba(255, 255, 255, 0.03)',
+                                        cursor: 'pointer',
+                                    }}
+                                    className="modal-color-item"
+                                >
+                                    <div style={{
+                                        width: '32px',
+                                        height: '32px',
+                                        borderRadius: '8px',
+                                        background: `var(${color.varName})`,
+                                        border: '1px solid rgba(127,127,127,0.3)',
+                                        boxShadow: 'inset 0 0 4px rgba(0,0,0,0.15)',
+                                        flexShrink: 0
+                                    }} />
+                                    <div style={{ flex: 1, minWidth: 0 }}>
+                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '2px' }}>
+                                            <span style={{ fontSize: '13px', fontWeight: 'bold', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                                {color.name}
+                                            </span>
+                                            <span style={{ fontSize: '9px', fontFamily: 'monospace', color: 'var(--tg-theme-hint-color, #8b8baf)', opacity: 0.8 }}>
+                                                {color.paramName}
+                                            </span>
+                                        </div>
+                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                            <span style={{ fontSize: '11px', color: 'var(--tg-theme-hint-color, #8b8baf)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '60%' }}>
+                                                {color.desc}
+                                            </span>
+                                            <span style={{ fontSize: '9px', fontFamily: 'monospace', color: 'var(--tg-theme-button-color, #7c5cfc)', fontWeight: 600 }}>
+                                                {color.varName}
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                            ))}
                         </div>
                     </div>
                 </div>

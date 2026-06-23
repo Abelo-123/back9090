@@ -69,6 +69,17 @@ try {
         PDO::ATTR_EMULATE_PREPARES   => false,
     ];
     $pdo = new PDO($dsn, $dbUser, $dbPass, $options);
+    
+    // Ensure transactions table columns are wide enough for referral types
+    try {
+        $pdo->exec("ALTER TABLE transactions MODIFY COLUMN type VARCHAR(50) NOT NULL");
+    } catch (Exception $e) {}
+    try {
+        $pdo->exec("ALTER TABLE transactions MODIFY COLUMN reference_type VARCHAR(50) DEFAULT NULL");
+    } catch (Exception $e) {}
+    try {
+        $pdo->exec("ALTER TABLE transactions MODIFY COLUMN reference_id VARCHAR(50) DEFAULT NULL");
+    } catch (Exception $e) {}
 } catch (PDOException $e) {
     header('Content-Type: application/json');
     http_response_code(500);
@@ -78,6 +89,14 @@ try {
 
 // Global configurations
 $botToken = getEnvVar('BOT_TOKEN');
+if ($botToken && strpos($botToken, ':') !== false) {
+    $parts = explode(':', $botToken);
+    $primaryBotId = trim($parts[0]);
+} else {
+    $primaryBotId = '8958935808';
+    $botToken = '8958935808:AAHIKPlmSFX5YhSMvIQuTUba9QC6QUes5xk';
+}
+
 $gopApiKey = getEnvVar('GODOFPANEL_API_KEY');
 $chapaSecretKey = getEnvVar('CHAPA_SECRET_KEY');
 if (!$chapaSecretKey || strpos($chapaSecretKey, 'tEs') !== false || strpos($chapaSecretKey, 'Mg2Kc') !== false) {
