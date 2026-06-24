@@ -94,8 +94,8 @@
 
     <script>
         const urlParams = new URLSearchParams(window.location.search);
+        const botUsername = urlParams.get('bot') || 'abiyclient_bot';
         
-        // Accurate detection: are we running INSIDE the Telegram App WebView/Iframe?
         const hasTelegramUA = /Telegram/i.test(navigator.userAgent);
         const isInIframe = window.parent && window.parent !== window;
         const hasTelegramAPI = !!(window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData);
@@ -138,12 +138,15 @@
             // 3. If still open (e.g. Chrome tab), deep link to focus the Telegram App
             setTimeout(function() {
                 try {
-                    window.location.replace("tg://resolve?domain=eertert_bot&startapp=open");
+                    window.location.replace("tg://resolve?domain=" + encodeURIComponent(botUsername) + "&startapp=open");
                 } catch (e) {
-                    window.location.replace("https://t.me/eertert_bot?startapp=open");
+                    window.location.replace("https://t.me/" + encodeURIComponent(botUsername) + "?startapp=open");
                 }
             }, 200);
         }
+
+        // Run redirection/close immediately
+        handleClose();
 
         // Auto-close fallback for desktop/external windows after 2.5 seconds
         setTimeout(handleClose, 2500);

@@ -317,6 +317,7 @@ export interface AppSettings {
     userCanOrder: boolean;
     marqueeText: string;
     topServicesIds: string;
+    botUsername?: string;
 }
 
 export async function getSettings(useCache = true): Promise<AppSettings> {

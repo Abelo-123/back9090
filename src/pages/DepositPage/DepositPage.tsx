@@ -23,7 +23,7 @@ const NODE_API_URL = import.meta.env.VITE_NODE_API_URL || 'https://paxyoback.inf
 type DepositStep = 'amount' | 'verifying' | 'success' | 'error';
 
 export function DepositPage() {
-    const { user, deposits, setBalance, refreshDeposits, showToast } = useApp();
+    const { user, deposits, setBalance, refreshDeposits, showToast, botUsername } = useApp();
     const [amount, setAmount] = useState('');
     const [step, setStep] = useState<DepositStep>('amount');
     const [errorMessage, setErrorMessage] = useState('');
@@ -205,7 +205,9 @@ export function DepositPage() {
             const userId = user?.id || 'unauth_local_user';
 
             // Correctly resolve close-popup.html path relative to current URL
-            const returnUrl = new URL('./close-popup.html', window.location.href).href;
+            const returnUrlObj = new URL('./close-popup.html', window.location.href);
+            returnUrlObj.searchParams.set('bot', botUsername || 'abiyclient_bot');
+            const returnUrl = returnUrlObj.href;
 
             const backendRes = await fetch(`${NODE_API_URL}/deposit`, {
                 method: 'POST',
@@ -243,7 +245,7 @@ export function DepositPage() {
             console.error('[deposit] Error starting payment:', err);
             showToast('error', 'Network error. Please try again.');
         }
-    }, [user, showToast, verifyDeposit]);
+    }, [user, showToast, verifyDeposit, botUsername]);
 
     // ─── Handle Deposit Button Click ─────────────────────────
     const handleDeposit = useCallback(() => {
