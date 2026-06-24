@@ -9,23 +9,6 @@ interface MorePageProps {
     setThemeOverride: (t: 'auto' | 'light' | 'dark') => void;
 }
 
-const tgColors = [
-  { name: 'Background Color', varName: '--tg-theme-bg-color', paramName: 'bg_color', desc: 'Main app background' },
-  { name: 'Text Color', varName: '--tg-theme-text-color', paramName: 'text_color', desc: 'Main text color' },
-  { name: 'Hint Color', varName: '--tg-theme-hint-color', paramName: 'hint_color', desc: 'Helper labels, placeholders' },
-  { name: 'Link Color', varName: '--tg-theme-link-color', paramName: 'link_color', desc: 'Hyperlinks' },
-  { name: 'Accent Text Color', varName: '--tg-theme-accent-text-color', paramName: 'accent_text_color', desc: 'Highlighted text/accents' },
-  { name: 'Button Color', varName: '--tg-theme-button-color', paramName: 'button_color', desc: 'Action button background' },
-  { name: 'Button Text Color', varName: '--tg-theme-button-text-color', paramName: 'button_text_color', desc: 'Action button text' },
-  { name: 'Destructive Text Color', varName: '--tg-theme-destructive-text-color', paramName: 'destructive_text_color', desc: 'Error messages & warnings' },
-  { name: 'Secondary Background', varName: '--tg-theme-secondary-bg-color', paramName: 'secondary_bg_color', desc: 'Gutters & section borders' },
-  { name: 'Header Background', varName: '--tg-theme-header-bg-color', paramName: 'header_bg_color', desc: 'Top navigation bar background' },
-  { name: 'Bottom Bar Background', varName: '--tg-theme-bottom-bar-bg-color', paramName: 'bottom_bar_bg_color', desc: 'Bottom tab bar background' },
-  { name: 'Section Background', varName: '--tg-theme-section-bg-color', paramName: 'section_bg_color', desc: 'Lists & card backgrounds' },
-  { name: 'Section Header Text', varName: '--tg-theme-section-header-text-color', paramName: 'section_header_text_color', desc: 'Group headers in lists' },
-  { name: 'Section Separator', varName: '--tg-theme-section-separator-color', paramName: 'section_separator_color', desc: 'Dividers & separators' },
-  { name: 'Subtitle Text Color', varName: '--tg-theme-subtitle-text-color', paramName: 'subtitle_text_color', desc: 'Second level detail texts' },
-];
 
 export function MorePage({ themeOverride, setThemeOverride }: MorePageProps) {
     const {
@@ -51,7 +34,6 @@ export function MorePage({ themeOverride, setThemeOverride }: MorePageProps) {
     const [accountNumber, setAccountNumber] = useState('');
     const [withdrawAmount, setWithdrawAmount] = useState('');
     const [isRequestingWithdrawal, setIsRequestingWithdrawal] = useState(false);
-    const [showColorsModal, setShowColorsModal] = useState(false);
 
 
     const loadReferralStats = async () => {
@@ -479,60 +461,6 @@ export function MorePage({ themeOverride, setThemeOverride }: MorePageProps) {
                 </>
             )}
 
-            {/* ─── Appearance ─── */}
-            <Section header="Appearance">
-                <Cell subtitle="Choose application appearance">
-                    <div style={{ 
-                        display: 'flex', 
-                        gap: '8px', 
-                        background: 'var(--tg-theme-secondary-bg-color)', 
-                        padding: '6px', 
-                        borderRadius: '12px',
-                        width: '100%',
-                        marginTop: '8px'
-                    }}>
-                        {['light', 'dark', 'auto'].map((t) => (
-                            <button
-                                key={t}
-                                onClick={() => {
-                                    import('../../helpers/telegram').then(m => {
-                                        m.hapticSelection();
-                                        m.setTheme(t === 'auto' ? 'system' : t as 'light' | 'dark');
-                                    });
-                                    setThemeOverride(t as any);
-                                    localStorage.setItem('app-theme', t);
-                                }}
-                                style={{
-                                    flex: 1,
-                                    padding: '8px 0',
-                                    background: themeOverride === t ? 'var(--tg-theme-bg-color)' : 'transparent',
-                                    color: themeOverride === t ? 'var(--tg-theme-text-color)' : 'var(--tg-theme-hint-color)',
-                                    border: 'none',
-                                    borderRadius: '8px',
-                                    fontWeight: themeOverride === t ? 600 : 500,
-                                    boxShadow: themeOverride === t ? '0 2px 4px rgba(0,0,0,0.1)' : 'none',
-                                    transition: 'all 0.2s ease',
-                                    textTransform: 'capitalize'
-                                }}
-                            >
-                                {t}
-                            </button>
-                        ))}
-                    </div>
-                </Cell>
-                <div style={{ height: '0.5px', background: 'var(--tg-theme-section-separator-color)', marginLeft: '16px' }} />
-                <Cell 
-                    subtitle="View all available Telegram UI variables"
-                    onClick={() => {
-                        import('../../helpers/telegram').then(m => m.hapticSelection());
-                        setShowColorsModal(true);
-                    }}
-                    after={<span style={{ color: 'var(--tg-theme-hint-color)', fontSize: '16px', fontWeight: 'bold' }}>›</span>}
-                >
-                    Built-in Theme Colors
-                </Cell>
-            </Section>
-
             {/* ─── Live Support Chat ─── */}
             <Section header="Live Support Chat">
                 <div className="support-card glass-card">
@@ -830,113 +758,6 @@ export function MorePage({ themeOverride, setThemeOverride }: MorePageProps) {
                             >
                                 {isRequestingWithdrawal ? '...' : 'Submit'}
                             </button>
-                        </div>
-                    </div>
-                </div>
-            )}
-            {showColorsModal && (
-                <div style={{
-                    position: 'fixed',
-                    top: 0, left: 0, right: 0, bottom: 0,
-                    background: 'rgba(0,0,0,0.65)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    zIndex: 9999,
-                    padding: '16px'
-                }}>
-                    <div style={{
-                        background: 'var(--tg-theme-bg-color, #1c1c2e)',
-                        color: 'var(--tg-theme-text-color, #ffffff)',
-                        padding: '20px',
-                        borderRadius: '16px',
-                        width: '100%',
-                        maxWidth: '440px',
-                        maxHeight: '80vh',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        boxShadow: '0 12px 32px rgba(0, 0, 0, 0.4)',
-                        border: '1px solid rgba(255, 255, 255, 0.08)'
-                    }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexShrink: 0 }}>
-                            <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 'bold' }}>Telegram Theme Colors</h3>
-                            <button 
-                                onClick={() => {
-                                    import('../../helpers/telegram').then(m => m.hapticSelection());
-                                    setShowColorsModal(false);
-                                }}
-                                style={{
-                                    background: 'rgba(255,255,255,0.08)',
-                                    border: 'none',
-                                    width: '32px',
-                                    height: '32px',
-                                    borderRadius: '50%',
-                                    color: 'var(--tg-theme-text-color, #fff)',
-                                    fontSize: '14px',
-                                    cursor: 'pointer',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center'
-                                }}
-                            >
-                                ✕
-                            </button>
-                        </div>
-                        
-                        <p style={{ fontSize: '12px', color: 'var(--tg-theme-hint-color, #8b8baf)', marginBottom: '16px', lineHeight: '1.4', flexShrink: 0 }}>
-                            These variables are automatically set by the Telegram client. Click any item to copy its CSS custom property.
-                        </p>
-
-                        <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '8px', paddingRight: '4px' }}>
-                            {tgColors.map((color, idx) => (
-                                <div 
-                                    key={idx}
-                                    onClick={() => {
-                                        import('../../helpers/telegram').then(m => m.hapticSelection());
-                                        navigator.clipboard.writeText(`var(${color.varName})`);
-                                        showToast('success', `${color.paramName} copied!`);
-                                    }}
-                                    style={{
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        gap: '12px',
-                                        padding: '10px 12px',
-                                        borderRadius: '10px',
-                                        background: 'var(--tg-theme-secondary-bg-color, #252542)',
-                                        border: '1px solid rgba(255, 255, 255, 0.03)',
-                                        cursor: 'pointer',
-                                    }}
-                                    className="modal-color-item"
-                                >
-                                    <div style={{
-                                        width: '32px',
-                                        height: '32px',
-                                        borderRadius: '8px',
-                                        background: `var(${color.varName})`,
-                                        border: '1px solid rgba(127,127,127,0.3)',
-                                        boxShadow: 'inset 0 0 4px rgba(0,0,0,0.15)',
-                                        flexShrink: 0
-                                    }} />
-                                    <div style={{ flex: 1, minWidth: 0 }}>
-                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '2px' }}>
-                                            <span style={{ fontSize: '13px', fontWeight: 'bold', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                                {color.name}
-                                            </span>
-                                            <span style={{ fontSize: '9px', fontFamily: 'monospace', color: 'var(--tg-theme-hint-color, #8b8baf)', opacity: 0.8 }}>
-                                                {color.paramName}
-                                            </span>
-                                        </div>
-                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                            <span style={{ fontSize: '11px', color: 'var(--tg-theme-hint-color, #8b8baf)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '60%' }}>
-                                                {color.desc}
-                                            </span>
-                                            <span style={{ fontSize: '9px', fontFamily: 'monospace', color: 'var(--tg-theme-button-color, #7c5cfc)', fontWeight: 600 }}>
-                                                {color.varName}
-                                            </span>
-                                        </div>
-                                    </div>
-                                </div>
-                            ))}
                         </div>
                     </div>
                 </div>
