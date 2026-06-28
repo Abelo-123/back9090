@@ -16,7 +16,7 @@ export function OrderPage() {
         user, refreshOrders,
         recommendedIds, selectedPlatform, selectedCategory, selectedService,
         setSelectedPlatform, setSelectedCategory, setSelectedService,
-        showToast, discountPercent
+        showToast, discountPercent, setBalance
     } = appContext;
 
     const [showCategoryModal, setShowCategoryModal] = useState(false);
@@ -151,6 +151,10 @@ export function OrderPage() {
             if (data.success) {
                 hapticNotification('success');
                 showToast('success', 'Order placed successfully!');
+                
+                if (data.new_balance !== undefined) {
+                    setBalance(data.new_balance);
+                }
                 
                 if (isFirstOrder) {
                     localStorage.setItem('pulseHistoryTab', 'true');
