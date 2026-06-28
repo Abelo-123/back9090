@@ -218,6 +218,40 @@ export function MorePage({ themeOverride, setThemeOverride }: MorePageProps) {
                 </Cell>
             </Section>
 
+            {/* ─── Appearance ─── */}
+            <Section header="Appearance">
+                <Cell
+                    subtitle="Customize app appearance"
+                    after={
+                        <select
+                            value={themeOverride}
+                            onChange={(e) => {
+                                const newTheme = e.target.value as 'auto' | 'light' | 'dark';
+                                setThemeOverride(newTheme);
+                                localStorage.setItem('app-theme', newTheme);
+                                import('../../helpers/telegram').then(m => m.hapticSelection());
+                            }}
+                            style={{
+                                background: 'var(--tg-theme-secondary-bg-color, #252542)',
+                                color: 'var(--tg-theme-text-color)',
+                                border: '1px solid rgba(255,255,255,0.1)',
+                                borderRadius: '8px',
+                                padding: '6px 12px',
+                                fontSize: '13px',
+                                outline: 'none',
+                                cursor: 'pointer'
+                            }}
+                        >
+                            <option value="auto">Auto (System)</option>
+                            <option value="light">Light Mode</option>
+                            <option value="dark">Dark Mode</option>
+                        </select>
+                    }
+                >
+                    App Theme
+                </Cell>
+            </Section>
+
             {/* ─── Affiliate / Referral Locking System ─── */}
             {!user?.phone_verified ? (
                 <Section header="Affiliate Program">
