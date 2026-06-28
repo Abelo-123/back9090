@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useDeferredValue, useEffect } from 'react';
-// Removed unused imports
+// Removed unused imporfts
 import { onBackButtonClick, showBackButton, hideBackButton } from '@telegram-apps/sdk-react';
 import type { SocialPlatform } from '../../types';
 import { useCategories } from '../../hooks/useCategories';
@@ -78,7 +78,7 @@ export function CategoryModal({ platform, onSelect, onClose }: Props) {
                     borderBottom: '1px solid rgba(255,255,255,0.06)'
                 }}>
                     <span style={{ fontSize: '16px', fontWeight: 700, color: 'var(--tg-theme-text-color, #ffffff)' }}>Select Category</span>
-                    <button 
+                    <button
                         onClick={onClose}
                         style={{
                             background: 'rgba(255,255,255,0.08)',
@@ -95,7 +95,7 @@ export function CategoryModal({ platform, onSelect, onClose }: Props) {
                         }}
                     >✕</button>
                 </div>
-                
+
                 <div style={{ padding: '12px 16px 8px' }}>
                     <input
                         type="text"
@@ -152,23 +152,23 @@ export function CategoryModal({ platform, onSelect, onClose }: Props) {
                                         width: '100%',
                                     }}
                                 >
-                                    <div style={{ 
-                                        marginRight: '12px', 
-                                        fontSize: '18px', 
-                                        display: 'flex', 
-                                        alignItems: 'center', 
-                                        justifyContent: 'center', 
-                                        width: '32px', 
-                                        height: '32px', 
-                                        background: 'rgba(124,92,252,0.12)', 
+                                    <div style={{
+                                        marginRight: '12px',
+                                        fontSize: '18px',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        width: '32px',
+                                        height: '32px',
+                                        background: 'rgba(124,92,252,0.12)',
                                         borderRadius: '50%',
                                         flexShrink: 0
                                     }}>
                                         {PLATFORM_ICONS[platform] || '📂'}
                                     </div>
-                                    <div style={{ 
-                                        fontSize: '14px', 
-                                        fontWeight: '500', 
+                                    <div style={{
+                                        fontSize: '14px',
+                                        fontWeight: '500',
                                         color: 'var(--tg-theme-text-color, #fff)',
                                         textAlign: 'left',
                                         flex: 1,
