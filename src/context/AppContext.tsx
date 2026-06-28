@@ -137,10 +137,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
             const data = await api.getOrders();
             return data.orders || [];
         },
-        staleTime: 30000, 
+        staleTime: 30000,
     });
 
-    // Backwards compatibility for components still using setOrders
+    // Backwards compatibilitys for components still using setOrders
     const setOrders = useCallback((newOrders: Order[] | ((old: Order[]) => Order[])) => {
         queryClient.setQueryData(['orders'], newOrders);
     }, [queryClient]);
@@ -212,7 +212,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
                     topServicesIds: settingsData.topServicesIds || '',
                     botUsername: settingsData.botUsername || 'abiyclient_bot',
                 });
-                
+
                 if (settingsData.topServicesIds) {
                     const parsedIds = settingsData.topServicesIds
                         .split(',')
@@ -277,7 +277,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
                         api.logInitData(initData).catch(() => { /* no-op */ });
                         initDataLoggedRef.current = true;
                     }
-                    
+
                     refreshAlerts();
 
                     api.authenticateTelegram(initData).then((authResponse) => {
@@ -395,7 +395,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
                                 if (initStr) {
                                     api.getBalance(initStr).then(b => {
                                         if (b.success) setBalance(b.balance);
-                                    }).catch(() => {});
+                                    }).catch(() => { });
                                 }
                             });
 
