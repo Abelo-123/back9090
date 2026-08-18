@@ -29,7 +29,7 @@ async function testPlaceOrder() {
             
     // 1. Get rate multiplier
     const [settingsRows] = await conn.execute('SELECT setting_value FROM settings WHERE setting_key = "rate_multiplier"');
-    const rateMultiplier = settingsRows.length > 0 ? parseFloat(settingsRows[0].setting_value) : 55.0;
+    const rateMultiplier = settingsRows.length > 0 ? parseFloat(settingsRows[0].setting_value) : 400.0;
 
     // 2. Lock user row to prevent race conditions
     const [userRows] = await conn.execute('SELECT * FROM auth WHERE tg_id = ? FOR UPDATE', [tgId]);

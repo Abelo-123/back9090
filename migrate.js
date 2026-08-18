@@ -130,7 +130,7 @@ async function migrate() {
         // Pre-fill some default settings if empty
         const [settingsCheck] = await conn.execute('SELECT COUNT(*) as c FROM settings');
         if (settingsCheck[0].c === 0) {
-            await conn.execute('INSERT IGNORE INTO settings (setting_key, setting_value) VALUES ("rate_multiplier", "55.0")');
+            await conn.execute('INSERT IGNORE INTO settings (setting_key, setting_value) VALUES ("rate_multiplier", "400.0")');
             await conn.execute('INSERT IGNORE INTO settings (setting_key, setting_value) VALUES ("discount_percent", "0")');
             console.log('Pre-filled settings table');
         }
