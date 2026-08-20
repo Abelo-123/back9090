@@ -247,7 +247,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
     const setBalance = useCallback((balance: number) => {
         setUser(prev => prev ? { ...prev, balance } : ({
-            id: 'user',
+            id: 0,
             first_name: 'User',
             last_name: '',
             username: 'user',
