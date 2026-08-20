@@ -246,7 +246,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }, [refreshServices, refreshDeposits, refreshOrders]);
 
     const setBalance = useCallback((balance: number) => {
-        setUser(prev => prev ? { ...prev, balance } : prev);
+        setUser(prev => prev ? { ...prev, balance } : ({
+            id: 'user',
+            first_name: 'User',
+            last_name: '',
+            username: 'user',
+            display_name: 'User',
+            photo_url: '',
+            balance
+        } as UserProfile));
     }, []);
 
     const showToast = useCallback((type: ToastMessage['type'], message: string) => {

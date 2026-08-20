@@ -11,8 +11,10 @@ import {
     hapticImpact,
     hapticNotification,
     getInitDataString,
+    getTelegramBotId,
     openLink
 } from '../../helpers/telegram';
+import * as api from '../../api';
 import { Button } from '@telegram-apps/telegram-ui';
 import './DepositPage.css';
 
@@ -102,11 +104,12 @@ export function DepositPage() {
             try {
                 const initData = await getInitDataString();
                 const userId = user?.id || 'unauth_local_user';
+                const botId = getTelegramBotId() || '';
                 // Add timestamp to prevent browser caching
                 const res = await fetch(`${NODE_API_URL}/verify-deposit?t=${Date.now()}`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ tx_ref: txRef, initData, user_id: userId }),
+                    body: JSON.stringify({ tx_ref: txRef, initData, user_id: userId, bot_id: botId }),
                 });
                 const data = await res.json();
                 console.log(`[verify] Attempt ${attempt + 1}/${delays.length} result:`, data);
@@ -120,6 +123,13 @@ export function DepositPage() {
                     setStep('success');
                     activeTxRefRef.current = null;
                     refreshDeposits().catch(() => { });
+
+                    // Re-sync balance from server to guarantee Context balance is accurate
+                    api.getBalance(initData).then(bRes => {
+                        if (bRes.success && bRes.balance !== undefined) {
+                            setBalance(bRes.balance);
+                        }
+                    }).catch(() => { });
 
                     // First-time deposit guidance
                     const isFirstDeposit = !localStorage.getItem('hasDeposited');
@@ -144,6 +154,12 @@ export function DepositPage() {
                     setStep('success');
                     activeTxRefRef.current = null;
                     refreshDeposits().catch(() => { });
+
+                    api.getBalance(initData).then(bRes => {
+                        if (bRes.success && bRes.balance !== undefined) {
+                            setBalance(bRes.balance);
+                        }
+                    }).catch(() => { });
 
                     const isFirstDeposit = !localStorage.getItem('hasDeposited');
                     if (isFirstDeposit) {
@@ -203,6 +219,7 @@ export function DepositPage() {
         try {
             const initData = await getInitDataString();
             const userId = user?.id || 'unauth_local_user';
+            const botId = getTelegramBotId() || '';
 
             // Correctly resolve close-popup.html path relative to current URL
             const returnUrlObj = new URL('./close-popup.html', window.location.href);
@@ -216,7 +233,8 @@ export function DepositPage() {
                     amount: depositAmount,
                     initData,
                     user_id: userId,
-                    return_url: returnUrl
+                    return_url: returnUrl,
+                    bot_id: botId
                 }),
             });
             const backendData = await backendRes.json();

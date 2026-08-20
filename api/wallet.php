@@ -18,8 +18,31 @@ require_once __DIR__ . '/config.php';
  * @param int|null $refId - Optional reference primary key
  * @return float New balance
  */
-function processTransaction($tgId, $type, $amount, $description, $pdo, $refType = null, $refId = null) {
-    $botId = getCurrentBotId();
+function processTransaction($tgId, $type, $amount, $description, $pdo, $refType = null, $refId = null, $botId = null) {
+    if (!$botId) {
+        $botId = getCurrentBotId();
+    }
+
+    // 0. Ensure user record exists in auth table for (tg_id, bot_id)
+    $stmt = $pdo->prepare('SELECT balance FROM auth WHERE tg_id = :tg_id AND bot_id = :bot_id');
+    $stmt->execute(['tg_id' => $tgId, 'bot_id' => $botId]);
+    $user = $stmt->fetch();
+
+    if (!$user) {
+        $randomHex = strtoupper(bin2hex(random_bytes(3)));
+        $idSuffix = substr((string)$tgId, -3);
+        $newRefCode = "REF{$randomHex}{$idSuffix}";
+        
+        $stmt = $pdo->prepare("
+            INSERT INTO auth (tg_id, bot_id, username, first_name, last_name, balance, auth_provider, last_login, referral_code) 
+            VALUES (:tg_id, :bot_id, 'user', 'User', '', 0.00, 'telegram', NOW(), :referral_code)
+        ");
+        $stmt->execute([
+            'tg_id'         => $tgId,
+            'bot_id'        => $botId,
+            'referral_code' => $newRefCode
+        ]);
+    }
     
     // 1. Update User Balance
     $stmt = $pdo->prepare('UPDATE auth SET balance = balance + :amount WHERE tg_id = :tg_id AND bot_id = :bot_id');
@@ -30,7 +53,7 @@ function processTransaction($tgId, $type, $amount, $description, $pdo, $refType 
     $stmt->execute(['tg_id' => $tgId, 'bot_id' => $botId]);
     $user = $stmt->fetch();
     if (!$user) {
-        throw new Exception("User not found: {$tgId}");
+        throw new Exception("User not found after balance update: {$tgId}");
     }
     $newBalance = (float)$user['balance'];
 
@@ -128,6 +151,17 @@ function processTransaction($tgId, $type, $amount, $description, $pdo, $refType 
                 $commissionRate = 0.07;
                 $commission = $amount * $commissionRate;
                 $percentageText = '7%';
+
+                // Ensure referrer auth row exists
+                $stmt = $pdo->prepare('SELECT balance FROM auth WHERE tg_id = :tg_id AND bot_id = :bot_id');
+                $stmt->execute(['tg_id' => $referrerId, 'bot_id' => $botId]);
+                if (!$stmt->fetch()) {
+                    $rRandomHex = strtoupper(bin2hex(random_bytes(3)));
+                    $rIdSuffix = substr((string)$referrerId, -3);
+                    $rRefCode = "REF{$rRandomHex}{$rIdSuffix}";
+                    $stmt = $pdo->prepare("INSERT INTO auth (tg_id, bot_id, username, first_name, last_name, balance, auth_provider, last_login, referral_code) VALUES (:tg_id, :bot_id, 'referrer', 'Referrer', '', 0.00, 'telegram', NOW(), :referral_code)");
+                    $stmt->execute(['tg_id' => $referrerId, 'bot_id' => $botId, 'referral_code' => $rRefCode]);
+                }
 
                 // Update referrer balance
                 $stmt = $pdo->prepare('UPDATE auth SET balance = balance + :commission WHERE tg_id = :tg_id AND bot_id = :bot_id');

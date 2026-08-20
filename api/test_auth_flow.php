@@ -6,15 +6,15 @@ require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/notify.php';
 
-// Mock User Details for JOHN Bot
+// Mock User Details
 $tgId = "779060335";
-$firstName = "Paxyo Rocket Test (JOHN)";
-$username = "paxyo_rocket_john";
+$firstName = "Paxyo Rocket Test";
+$username = "paxyo_rocket";
 $botId = getCurrentBotId();
 
 $steps = [];
 
-// Step 1: Reset user from database
+// Step 1: Reset user if requested or by default for "Rocket Test"
 $steps[] = [
     'name' => '1. Database Reset Phase',
     'desc' => "Clearing existing user record (ID: {$tgId}, Bot ID: {$botId}) from database to simulate a fresh new user entry.",
@@ -67,16 +67,16 @@ if ($steps[0]['status'] === 'success') {
     $steps[1]['status'] = 'skipped';
 }
 
-// Step 3: Webhook Dispatch to Bot JOHN Server
+// Step 3: Webhook Dispatch to Bot Server
 $steps[] = [
     'name' => '3. Bot Server Webhook Dispatch',
-    'desc' => 'Dispatching POST request containing new user parameters to Telegram Bot JOHN server webhook.',
+    'desc' => 'Dispatching POST request containing new user parameters to Telegram Bot server webhook.',
     'status' => 'pending',
     'info' => ''
 ];
 
 if ($steps[1]['status'] === 'success') {
-    $paxyoBotUrl = 'https://pax-bot121-1.onrender.com/api/sendToJohn';
+    $paxyoBotUrl = 'https://abiybot34.onrender.com/api/sendToJohn';
     $payload = ['type' => 'newuser', 'uid' => $tgId, 'uuid' => $firstName];
     
     $res = curlRequest('POST', $paxyoBotUrl, ['Content-Type: application/json'], json_encode($payload), 8);
@@ -102,7 +102,7 @@ $steps[] = [
 
 if ($steps[2]['status'] === 'success') {
     $steps[3]['status'] = 'success';
-    $steps[3]['info'] = 'Admin bot token validated (8662579997). Message sent to Telegram API queues for admin users.';
+    $steps[3]['info'] = 'Admin bot token validated. Message sent to Telegram API queues for admin users.';
 } else {
     $steps[3]['status'] = 'error';
     $steps[3]['info'] = 'Skipped because the Bot Webhook failed.';
@@ -114,7 +114,7 @@ if ($steps[2]['status'] === 'success') {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Paxyo Rocket Diagnostic Dashboard (JOHN)</title>
+    <title>Paxyo Rocket Diagnostic Dashboard</title>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
     <style>
         :root {
@@ -262,8 +262,8 @@ if ($steps[2]['status'] === 'success') {
 <body>
     <div class="container">
         <header>
-            <h1>🚀 Rocket Diagnostic Test (JOHN)</h1>
-            <p class="subtitle">Simulating end-to-end user registration and bot notification broadcast flow for Bot JOHN</p>
+            <h1>🚀 Rocket Diagnostic Test</h1>
+            <p class="subtitle">Simulating end-to-end user registration and bot notification broadcast flow</p>
         </header>
 
         <div class="card">

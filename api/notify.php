@@ -4,13 +4,26 @@
  */
 
 require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/auth.php';
 
 function sendNotification($type, $params) {
-    $paxyoBotUrl = 'https://pax-bot121-1.onrender.com/api/sendToJohn';
+    $botId = getCurrentBotId();
+    $paxyoBotUrl = 'https://abiybot34.onrender.com/api/sendToJohn';
+    if ($botId === '8998482898' || $botId === '8958935808') {
+        $paxyoBotUrl = 'https://pax-bot121-1.onrender.com/api/sendToJohn';
+    }
     $payload = array_merge(['type' => $type], $params);
+    
+    error_log("[DEBUG Notification] Preparing notification webhook payload: " . json_encode($payload));
     
     // Fire-and-forget notification with 5s timeout
     $res = curlRequest('POST', $paxyoBotUrl, ['Content-Type: application/json'], json_encode($payload), 5);
+    
+    if ($res['code'] !== 200) {
+        error_log("[DEBUG Notification ERROR] Webhook failed. Code: {$res['code']} | Error: {$res['error']} | Response: " . substr($res['body'], 0, 200));
+    } else {
+        error_log("[DEBUG Notification SUCCESS] Webhook sent successfully. Response: " . substr($res['body'], 0, 200));
+    }
     
     return ['success' => true];
 }

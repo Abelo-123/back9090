@@ -36,6 +36,9 @@ function chapaInitializePayment($data) {
         'customization' => [
             'title'       => 'Paxyo Deposit',
             'description' => 'Wallet deposit'
+        ],
+        'meta'          => [
+            'hide_receipt' => true
         ]
     ];
     
@@ -69,8 +72,19 @@ function chapaVerifyPayment($txRef) {
     ], null, 20);
     
     $decoded = json_decode($res['body'], true);
+    
+    $topStatus = isset($decoded['status']) ? strtolower($decoded['status']) : '';
+    $dataStatus = isset($decoded['data']['status']) ? strtolower($decoded['data']['status']) : '';
+    
+    $isSuccess = ($res['code'] === 200) && (
+        $topStatus === 'success' || 
+        $dataStatus === 'success' || 
+        $dataStatus === 'paid' || 
+        $dataStatus === 'completed'
+    );
+    
     return [
-        'success'  => $res['code'] === 200 && isset($decoded['status']) && $decoded['status'] === 'success',
+        'success'  => $isSuccess,
         'code'     => $res['code'],
         'data'     => isset($decoded['data']) ? $decoded['data'] : [],
         'message'  => isset($decoded['message']) ? $decoded['message'] : 'Unknown error',
@@ -265,13 +279,17 @@ if ($route === '/complete-deposit') {
         }
         
         // 1. Check if already successfully processed
-        $stmt = $pdo->prepare('SELECT * FROM deposits WHERE tx_ref = :tx_ref AND bot_id = :bot_id');
-        $stmt->execute(['tx_ref' => $txRef, 'bot_id' => getCurrentBotId()]);
+        $stmt = $pdo->prepare('SELECT * FROM deposits WHERE tx_ref = :tx_ref');
+        $stmt->execute(['tx_ref' => $txRef]);
         $deposit = $stmt->fetch();
+        
+        if ($deposit) {
+            $_SESSION['bot_id'] = $deposit['bot_id'];
+        }
         
         if ($deposit && $deposit['status'] === 'success') {
             $stmt = $pdo->prepare('SELECT balance FROM auth WHERE tg_id = :tg_id AND bot_id = :bot_id');
-            $stmt->execute(['tg_id' => $deposit['user_id'], 'bot_id' => getCurrentBotId()]);
+            $stmt->execute(['tg_id' => $deposit['user_id'], 'bot_id' => $deposit['bot_id']]);
             $u = $stmt->fetch();
             echo json_encode([
                 'success'           => true,
@@ -284,24 +302,31 @@ if ($route === '/complete-deposit') {
         // 2. Call Chapa verification API outside database lock
         $verifyResult = chapaVerifyPayment($txRef);
         $chapaStatus = isset($verifyResult['data']['status']) ? strtolower($verifyResult['data']['status']) : '';
-        $isSuccess = $verifyResult['success'] && ($chapaStatus === 'success' || $chapaStatus === 'paid');
+        $isSuccess = $verifyResult['success'] || ($chapaStatus === 'success' || $chapaStatus === 'paid' || $chapaStatus === 'completed');
         
         // 3. Write updates inside database transaction
         $pdo->beginTransaction();
         try {
             // Lock deposit row FOR UPDATE
-            $stmt = $pdo->prepare('SELECT * FROM deposits WHERE tx_ref = :tx_ref AND bot_id = :bot_id FOR UPDATE');
-            $stmt->execute(['tx_ref' => $txRef, 'bot_id' => getCurrentBotId()]);
+            $stmt = $pdo->prepare('SELECT * FROM deposits WHERE tx_ref = :tx_ref FOR UPDATE');
+            $stmt->execute(['tx_ref' => $txRef]);
             $deposit = $stmt->fetch();
+            
+            if ($deposit) {
+                $_SESSION['bot_id'] = $deposit['bot_id'];
+            }
             
             if (!$deposit) {
                 if ($amount > 0) {
                     $stmt = $pdo->prepare("INSERT INTO deposits (user_id, bot_id, amount, tx_ref, status, reference_id) VALUES (:user_id, :bot_id, :amount, :tx_ref, 'pending', :reference_id)");
                     $stmt->execute(['user_id' => $tgId, 'bot_id' => getCurrentBotId(), 'amount' => $amount, 'tx_ref' => $txRef, 'reference_id' => $txRef]);
                     
-                    $stmt = $pdo->prepare('SELECT * FROM deposits WHERE tx_ref = :tx_ref AND bot_id = :bot_id FOR UPDATE');
-                    $stmt->execute(['tx_ref' => $txRef, 'bot_id' => getCurrentBotId()]);
+                    $stmt = $pdo->prepare('SELECT * FROM deposits WHERE tx_ref = :tx_ref FOR UPDATE');
+                    $stmt->execute(['tx_ref' => $txRef]);
                     $deposit = $stmt->fetch();
+                    if ($deposit) {
+                        $_SESSION['bot_id'] = $deposit['bot_id'];
+                    }
                 } else {
                     $pdo->rollBack();
                     echo json_encode(['success' => false, 'error' => 'Deposit record not found']);
@@ -312,7 +337,7 @@ if ($route === '/complete-deposit') {
             if ($deposit['status'] === 'success') {
                 $pdo->rollBack();
                 $stmt = $pdo->prepare('SELECT balance FROM auth WHERE tg_id = :tg_id AND bot_id = :bot_id');
-                $stmt->execute(['tg_id' => $deposit['user_id'], 'bot_id' => getCurrentBotId()]);
+                $stmt->execute(['tg_id' => $deposit['user_id'], 'bot_id' => $deposit['bot_id']]);
                 $u = $stmt->fetch();
                 echo json_encode([
                     'success'           => true,
@@ -332,7 +357,7 @@ if ($route === '/complete-deposit') {
                     'chapa_ref' => $verifiedChapaRef,
                     'resp'      => $responseJson,
                     'id'        => $deposit['id'],
-                    'bot_id'    => getCurrentBotId()
+                    'bot_id'    => $deposit['bot_id']
                 ]);
                 
                 $newBalance = processTransaction(
@@ -342,7 +367,8 @@ if ($route === '/complete-deposit') {
                     "Chapa deposit (verified) - {$verifiedChapaRef}",
                     $pdo,
                     'deposit',
-                    (int)$deposit['id']
+                    (int)$deposit['id'],
+                    $deposit['bot_id']
                 );
                 
                 $pdo->commit();
@@ -350,7 +376,7 @@ if ($route === '/complete-deposit') {
                 // Trigger Async Notification
                 try {
                     $stmt = $pdo->prepare('SELECT first_name FROM auth WHERE tg_id = :tg_id AND bot_id = :bot_id');
-                    $stmt->execute(['tg_id' => (string)$deposit['user_id'], 'bot_id' => getCurrentBotId()]);
+                    $stmt->execute(['tg_id' => (string)$deposit['user_id'], 'bot_id' => $deposit['bot_id']]);
                     $row = $stmt->fetch();
                     $firstName = $row ? $row['first_name'] : 'User';
                     notifyDeposit((string)$deposit['user_id'], $verifiedAmount, $firstName);
@@ -398,9 +424,13 @@ if ($route === '/verify-deposit') {
         }
         
         // Check local database
-        $stmt = $pdo->prepare('SELECT status, amount, user_id FROM deposits WHERE tx_ref = :tx_ref AND bot_id = :bot_id');
-        $stmt->execute(['tx_ref' => $txRef, 'bot_id' => getCurrentBotId()]);
+        $stmt = $pdo->prepare('SELECT status, amount, user_id, bot_id FROM deposits WHERE tx_ref = :tx_ref');
+        $stmt->execute(['tx_ref' => $txRef]);
         $depositCheck = $stmt->fetch();
+        
+        if ($depositCheck) {
+            $_SESSION['bot_id'] = $depositCheck['bot_id'];
+        }
         
         if (!$depositCheck) {
             echo json_encode(['success' => false, 'message' => 'Deposit record not found in our system']);
@@ -409,7 +439,7 @@ if ($route === '/verify-deposit') {
         
         if ($depositCheck['status'] === 'success') {
             $stmt = $pdo->prepare('SELECT balance FROM auth WHERE tg_id = :tg_id AND bot_id = :bot_id');
-            $stmt->execute(['tg_id' => $tgId, 'bot_id' => getCurrentBotId()]);
+            $stmt->execute(['tg_id' => $depositCheck['user_id'], 'bot_id' => $depositCheck['bot_id']]);
             $u = $stmt->fetch();
             echo json_encode([
                 'success'           => true,
@@ -435,13 +465,13 @@ if ($route === '/verify-deposit') {
         
         $chapaData = $verifyResult['data'];
         $chapaStatus = isset($chapaData['status']) ? strtolower($chapaData['status']) : '';
-        $isActuallySuccess = ($chapaStatus === 'success' || $chapaStatus === 'paid' || $chapaStatus === 'completed');
+        $isActuallySuccess = $verifyResult['success'] || ($chapaStatus === 'success' || $chapaStatus === 'paid' || $chapaStatus === 'completed');
         
         if (!$isActuallySuccess) {
             $isFailed = ($chapaStatus === 'failed' || strpos($chapaStatus, 'reject') !== false || strpos($chapaStatus, 'cancel') !== false);
             if ($isFailed) {
                 $stmt = $pdo->prepare("UPDATE deposits SET status = 'failed' WHERE tx_ref = :tx_ref AND bot_id = :bot_id");
-                $stmt->execute(['tx_ref' => $txRef, 'bot_id' => getCurrentBotId()]);
+                $stmt->execute(['tx_ref' => $txRef, 'bot_id' => $depositCheck['bot_id']]);
                 
                 echo json_encode([
                     'success'      => false,
@@ -463,14 +493,19 @@ if ($route === '/verify-deposit') {
         // Success Flow
         $pdo->beginTransaction();
         try {
-            $stmt = $pdo->prepare('SELECT * FROM deposits WHERE tx_ref = :tx_ref AND bot_id = :bot_id FOR UPDATE');
-            $stmt->execute(['tx_ref' => $txRef, 'bot_id' => getCurrentBotId()]);
+            $stmt = $pdo->prepare('SELECT * FROM deposits WHERE tx_ref = :tx_ref FOR UPDATE');
+            $stmt->execute(['tx_ref' => $txRef]);
             $deposit = $stmt->fetch();
+            if ($deposit) {
+                $_SESSION['bot_id'] = $deposit['bot_id'];
+            }
             
             if (!$deposit || $deposit['status'] === 'success') {
                 $pdo->rollBack();
+                $targetUserId = $deposit ? $deposit['user_id'] : $depositCheck['user_id'];
+                $targetBotId = $deposit ? $deposit['bot_id'] : $depositCheck['bot_id'];
                 $stmt = $pdo->prepare('SELECT balance FROM auth WHERE tg_id = :tg_id AND bot_id = :bot_id');
-                $stmt->execute(['tg_id' => $tgId, 'bot_id' => getCurrentBotId()]);
+                $stmt->execute(['tg_id' => $targetUserId, 'bot_id' => $targetBotId]);
                 $u = $stmt->fetch();
                 echo json_encode([
                     'success'           => true,
@@ -489,7 +524,7 @@ if ($route === '/verify-deposit') {
                 'chapa_ref' => $chapaRef,
                 'resp'      => $responseJson,
                 'id'        => $deposit['id'],
-                'bot_id'    => getCurrentBotId()
+                'bot_id'    => $deposit['bot_id']
             ]);
             
             $newBalance = processTransaction(
@@ -499,7 +534,8 @@ if ($route === '/verify-deposit') {
                 "Chapa deposit (verified) - {$chapaRef}",
                 $pdo,
                 'deposit',
-                (int)$deposit['id']
+                (int)$deposit['id'],
+                $deposit['bot_id']
             );
             
             $pdo->commit();
@@ -507,7 +543,7 @@ if ($route === '/verify-deposit') {
             // Notify deposit
             try {
                 $stmt = $pdo->prepare('SELECT first_name FROM auth WHERE tg_id = :tg_id AND bot_id = :bot_id');
-                $stmt->execute(['tg_id' => (string)$deposit['user_id'], 'bot_id' => getCurrentBotId()]);
+                $stmt->execute(['tg_id' => (string)$deposit['user_id'], 'bot_id' => $deposit['bot_id']]);
                 $row = $stmt->fetch();
                 $firstName = $row ? $row['first_name'] : 'User';
                 notifyDeposit((string)$deposit['user_id'], $verifiedAmount, $firstName);
@@ -580,7 +616,7 @@ if ($route === '/chapa-callback') {
         // 2. Call Chapa verification outside DB lock
         $verifyResult = chapaVerifyPayment($txRef);
         $chapaStatus = isset($verifyResult['data']['status']) ? strtolower($verifyResult['data']['status']) : '';
-        $isSuccess = $verifyResult['success'] && ($chapaStatus === 'success' || $chapaStatus === 'paid');
+        $isSuccess = $verifyResult['success'] || ($chapaStatus === 'success' || $chapaStatus === 'paid' || $chapaStatus === 'completed');
         
         // 3. Write within transaction
         $pdo->beginTransaction();
@@ -615,7 +651,8 @@ if ($route === '/chapa-callback') {
                     "Chapa deposit (callback) - {$chapaRef}",
                     $pdo,
                     'deposit',
-                    (int)$deposit['id']
+                    (int)$deposit['id'],
+                    $currentBotId
                 );
                 
                 $pdo->commit();
