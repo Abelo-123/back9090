@@ -200,8 +200,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
             // Load settings (independent of services) - always fetch fresh
             try {
                 localStorage.removeItem('paxyo_settings_cache');
-                localStorage.removeItem('paxyo_settings_timestamp');
                 const settingsData = await api.getSettings(false);
+                const rawTopIds = settingsData?.topServicesIds;
+                let topServicesIdsStr = '';
+                let parsedIds: number[] = [];
+
+                if (Array.isArray(rawTopIds)) {
+                    parsedIds = (rawTopIds as any[]).map(n => Number(n)).filter(n => !isNaN(n));
+                    topServicesIdsStr = parsedIds.join(', ');
+                } else if (typeof rawTopIds === 'string' && rawTopIds.trim()) {
+                    topServicesIdsStr = rawTopIds;
+                    parsedIds = rawTopIds
+                        .split(',')
+                        .map(s => parseInt(s.trim(), 10))
+                        .filter(n => !isNaN(n));
+                }
+
                 _setSettings({
                     rateMultiplier: settingsData.rateMultiplier || 1,
                     discountPercent: settingsData.discountPercent || 0,
@@ -209,19 +223,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
                     maintenanceMode: settingsData.maintenanceMode || false,
                     userCanOrder: settingsData.userCanOrder !== false,
                     marqueeText: settingsData.marqueeText || 'Welcome to Paxyo SMM!',
-                    topServicesIds: settingsData.topServicesIds || '',
+                    topServicesIds: topServicesIdsStr,
                     botUsername: settingsData.botUsername || 'paxyo_bot',
                 });
 
-                if (settingsData.topServicesIds) {
-                    const parsedIds = settingsData.topServicesIds
-                        .split(',')
-                        .map(s => parseInt(s.trim(), 10))
-                        .filter(n => !isNaN(n));
-                    setRecommendedIds(parsedIds);
-                } else {
-                    setRecommendedIds([]);
-                }
+                setRecommendedIds(parsedIds);
             } catch (err) {
                 console.error('Failed to load settings:', err);
             }

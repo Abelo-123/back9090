@@ -22,8 +22,9 @@ if ($route === '/app/log-init-data') {
 // Route: /app/settings (GET)
 if ($route === '/app/settings') {
     try {
-        $stmt = $pdo->prepare('SELECT setting_key, setting_value FROM settings WHERE bot_id = :bot_id');
-        $stmt->execute(['bot_id' => getCurrentBotId()]);
+        $botId = getCurrentBotId();
+        $stmt = $pdo->prepare('SELECT setting_key, setting_value, bot_id FROM settings WHERE bot_id = :bot_id OR bot_id = "" OR bot_id IS NULL ORDER BY (CASE WHEN bot_id = :bot_id THEN 1 ELSE 2 END)');
+        $stmt->execute(['bot_id' => $botId]);
         $rows = $stmt->fetchAll();
         
         if (empty($rows)) {
@@ -36,12 +37,12 @@ if ($route === '/app/settings') {
                     WHERE bot_id = :primary_bot_id
                 ");
                 $copyStmt->execute([
-                    'new_bot_id' => getCurrentBotId(),
+                    'new_bot_id' => $botId,
                     'primary_bot_id' => $primaryBotId
                 ]);
                 
                 // Re-fetch
-                $stmt->execute(['bot_id' => getCurrentBotId()]);
+                $stmt->execute(['bot_id' => $botId]);
                 $rows = $stmt->fetchAll();
             } catch (Exception $e) {}
         }
@@ -57,9 +58,12 @@ if ($route === '/app/settings') {
             'botUsername' => 'paxyo_bot'
         ];
         
+        $seenKeys = [];
         foreach ($rows as $row) {
             $key = $row['setting_key'];
             $val = $row['setting_value'];
+            if (isset($seenKeys[$key])) continue;
+            $seenKeys[$key] = true;
             
             if ($key === 'rate_multiplier') $settings['rateMultiplier'] = (float)$val ?: 400.0;
             if ($key === 'discount_percent') $settings['discountPercent'] = (float)$val ?: 0.0;

@@ -312,23 +312,41 @@ if ($route === '/services') {
         if ($reqCategory === 'Top Services') {
             $topServicesIdsStr = '';
             try {
-                $stmt = $pdo->prepare("SELECT setting_value FROM settings WHERE setting_key = 'top_services_ids' AND bot_id = :bot_id");
-                $stmt->execute(['bot_id' => getCurrentBotId()]);
+                $botId = getCurrentBotId();
+                $stmt = $pdo->prepare("SELECT setting_value FROM settings WHERE setting_key = 'top_services_ids' AND (bot_id = :bot_id OR bot_id = '' OR bot_id IS NULL) ORDER BY (CASE WHEN bot_id = :bot_id THEN 1 ELSE 2 END) LIMIT 1");
+                $stmt->execute(['bot_id' => $botId]);
                 $row = $stmt->fetch();
-                if ($row) $topServicesIdsStr = $row['setting_value'] ?: '';
+                if ($row && !empty($row['setting_value'])) {
+                    $topServicesIdsStr = $row['setting_value'];
+                }
             } catch (Exception $e) {}
             
             $recommendedIds = array_filter(array_map('intval', explode(',', $topServicesIdsStr)));
-            $processed = array_values(array_filter($processed, function($s) use ($recommendedIds) {
-                return in_array($s['service'], $recommendedIds);
-            }));
+            if (empty($recommendedIds) && !empty($reqIds)) {
+                $recommendedIds = $reqIds;
+            }
+
+            if (!empty($recommendedIds)) {
+                // Filter and sort services in the exact order specified by recommendedIds
+                $serviceMap = [];
+                foreach ($processed as $s) {
+                    $serviceMap[(int)$s['service']] = $s;
+                }
+                $ordered = [];
+                foreach ($recommendedIds as $id) {
+                    if (isset($serviceMap[(int)$id])) {
+                        $ordered[] = $serviceMap[(int)$id];
+                    }
+                }
+                $processed = $ordered;
+            }
         } elseif (!empty($reqCategory)) {
             $processed = array_values(array_filter($processed, function($s) use ($reqCategory) {
                 return $s['category'] === $reqCategory;
             }));
         }
 
-        if ($reqIds) {
+        if ($reqIds && $reqCategory !== 'Top Services') {
             $processed = array_values(array_filter($processed, function($s) use ($reqIds) {
                 return in_array($s['service'], $reqIds);
             }));

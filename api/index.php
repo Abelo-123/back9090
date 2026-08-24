@@ -108,7 +108,10 @@ if (!$isSseRoute) {
     header("Content-Type: application/json; charset=UTF-8");
 }
 
-if (strpos($route, '/app/') === 0 || $route === '/app') {
+if ($route === '/health' || $route === '/api/health') {
+    echo json_encode(['status' => 'ok', 'time' => date('c'), 'service' => 'Paxyo API Backend']);
+    exit;
+} elseif (strpos($route, '/app/') === 0 || $route === '/app') {
     require_once __DIR__ . '/routes/app.php';
 } elseif ($route === '/services' || $route === '/categories' || strpos($route, '/services/') === 0) {
     require_once __DIR__ . '/routes/services.php';
