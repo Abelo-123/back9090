@@ -29,6 +29,6 @@ export function useCategoryServices(category?: string, ids?: number[]) {
         },
         enabled: !!category || !!(ids && ids.length > 0),
         placeholderData: (prev) => prev,
-        staleTime: 5 * 60 * 1000, // 5 minutes cache
+        staleTime: 0, // Always fetch fresh service list when category/settings change
     });
 }

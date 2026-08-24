@@ -313,7 +313,7 @@ if ($route === '/services') {
             $topServicesIdsStr = '';
             try {
                 $botId = getCurrentBotId();
-                $stmt = $pdo->prepare("SELECT setting_value FROM settings WHERE setting_key = 'top_services_ids' AND (bot_id = :bot_id OR bot_id = '' OR bot_id IS NULL) ORDER BY (CASE WHEN bot_id = :bot_id THEN 1 ELSE 2 END) LIMIT 1");
+                $stmt = $pdo->prepare("SELECT setting_value FROM settings WHERE setting_key = 'top_services_ids' AND (bot_id = :bot_id OR bot_id = '' OR bot_id IS NULL) AND setting_value IS NOT NULL AND setting_value != '' ORDER BY (CASE WHEN bot_id = '' THEN 1 ELSE 2 END) LIMIT 1");
                 $stmt->execute(['bot_id' => $botId]);
                 $row = $stmt->fetch();
                 if ($row && !empty($row['setting_value'])) {
