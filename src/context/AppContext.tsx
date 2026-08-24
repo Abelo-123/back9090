@@ -97,7 +97,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         userCanOrder: true,
         marqueeText: 'Welcome to Paxyo SMM!',
         topServicesIds: '',
-        botUsername: 'abiyclient_bot',
+        botUsername: 'paxyo_bot',
     });
 
     const refreshServices = useCallback(async () => {
@@ -210,7 +210,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
                     userCanOrder: settingsData.userCanOrder !== false,
                     marqueeText: settingsData.marqueeText || 'Welcome to Paxyo SMM!',
                     topServicesIds: settingsData.topServicesIds || '',
-                    botUsername: settingsData.botUsername || 'abiyclient_bot',
+                    botUsername: settingsData.botUsername || 'paxyo_bot',
                 });
 
                 if (settingsData.topServicesIds) {

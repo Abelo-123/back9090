@@ -223,7 +223,7 @@ export function DepositPage() {
 
             // Correctly resolve close-popup.html path relative to current URL
             const returnUrlObj = new URL('./close-popup.html', window.location.href);
-            returnUrlObj.searchParams.set('bot', botUsername || 'abiyclient_bot');
+            returnUrlObj.searchParams.set('bot', botUsername || 'paxyo_bot');
             const returnUrl = returnUrlObj.href;
 
             const backendRes = await fetch(`${NODE_API_URL}/deposit`, {
