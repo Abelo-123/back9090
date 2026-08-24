@@ -78,6 +78,7 @@
             cursor: pointer;
             text-decoration: none;
             transition: background 0.2s;
+            box-shadow: 0 4px 15px rgba(0, 122, 255, 0.3);
         }
         .btn:hover {
             background: #0063cc;
@@ -88,68 +89,72 @@
     <div class="container">
         <div class="icon-wrapper">✓</div>
         <h2>Payment Processed</h2>
-        <p id="status-message">Verifying your transaction...</p>
-        <button id="close-btn" class="btn" onclick="handleClose()">Close & Return to Bot</button>
+        <p id="status-message">Your payment transaction has been processed successfully!</p>
+        <a id="close-btn" class="btn" href="javascript:void(0)" onclick="handleClose(event)">Return to Telegram</a>
     </div>
 
     <script>
         const urlParams = new URLSearchParams(window.location.search);
         const botUsername = urlParams.get('bot') || 'abiyclient_bot';
         
-        const hasTelegramUA = /Telegram/i.test(navigator.userAgent);
-        const isInIframe = window.parent && window.parent !== window;
-        const hasTelegramAPI = !!(window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData);
-        const isTelegramApp = hasTelegramUA || isInIframe || hasTelegramAPI;
+        // Detect if we are inside native Telegram WebApp session
+        const tgWebApp = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
+        const isRealTelegramApp = !!(tgWebApp && tgWebApp.initData && tgWebApp.initData.length > 0);
 
         const statusMsg = document.getElementById('status-message');
         const closeBtn = document.getElementById('close-btn');
 
-        if (isTelegramApp) {
-            // Mobile WebApp / Native in-app browser context
-            statusMsg.innerHTML = "Your payment transaction has been processed successfully.<br><br>You can now close this window to return to your wallet.";
+        const tgDeepLink = "tg://resolve?domain=" + encodeURIComponent(botUsername);
+        const tgWebLink = "https://t.me/" + encodeURIComponent(botUsername);
+
+        if (isRealTelegramApp) {
+            statusMsg.innerHTML = "Your payment transaction has been processed successfully.<br><br>You can now close this window to return to your app.";
             closeBtn.innerText = "Close Window";
-            
-            // Try to auto-ready Telegram WebApp
             try {
-                if (window.Telegram && window.Telegram.WebApp) {
-                    window.Telegram.WebApp.ready();
-                }
+                tgWebApp.ready();
             } catch (e) {}
         } else {
-            // External browser context (Chrome/Edge on Desktop)
             statusMsg.innerHTML = "Your payment transaction has been processed successfully!<br><br>You can safely close this browser tab and return to Telegram.";
             closeBtn.innerText = "Return to Telegram";
+            closeBtn.href = tgDeepLink;
         }
 
-        function handleClose() {
-            // 1. Try closing native WebApp if available
-            try {
-                if (window.Telegram && window.Telegram.WebApp) {
-                    window.Telegram.WebApp.close();
+        function handleClose(e) {
+            if (e && e.preventDefault && !isRealTelegramApp) {
+                // Allow default link navigation to tg:// link if in browser
+            }
+
+            // 1. Try closing native WebApp if available inside real Telegram
+            if (isRealTelegramApp && tgWebApp) {
+                try {
+                    tgWebApp.close();
                     return;
+                } catch (err) {
+                    console.error("Telegram WebApp close error:", err);
                 }
-            } catch (e) {}
+            }
 
             // 2. Try programmatically closing the window
             try {
                 window.close();
-            } catch (e) {}
+            } catch (err) {}
 
-            // 3. If still open (e.g. Chrome tab), deep link to focus the Telegram App
+            // 3. Fallback: redirect to Telegram deep link or t.me URL
             setTimeout(function() {
                 try {
-                    window.location.replace("tg://resolve?domain=" + encodeURIComponent(botUsername) + "&startapp=open");
-                } catch (e) {
-                    window.location.replace("https://t.me/" + encodeURIComponent(botUsername) + "?startapp=open");
+                    window.location.href = tgDeepLink;
+                } catch (err) {
+                    window.location.href = tgWebLink;
                 }
-            }, 200);
+            }, 100);
         }
 
-        // Run redirection/close immediately
-        handleClose();
-
-        // Auto-close fallback for desktop/external windows after 2.5 seconds
-        setTimeout(handleClose, 2500);
+        // Auto-close attempt after 1.5s if inside Telegram Mini App
+        setTimeout(function() {
+            if (isRealTelegramApp && tgWebApp) {
+                try { tgWebApp.close(); } catch(e) {}
+            }
+        }, 1500);
     </script>
 </body>
 </html>
