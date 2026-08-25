@@ -22,9 +22,8 @@ if ($route === '/app/log-init-data') {
 // Route: /app/settings (GET)
 if ($route === '/app/settings') {
     try {
-        $botId = getCurrentBotId();
-        $stmt = $pdo->prepare('SELECT setting_key, setting_value, bot_id FROM settings WHERE bot_id = :bot_id OR bot_id = "" OR bot_id IS NULL ORDER BY (CASE WHEN bot_id = :bot_id THEN 1 ELSE 2 END)');
-        $stmt->execute(['bot_id' => $botId]);
+        $stmt = $pdo->prepare("SELECT setting_key, setting_value, bot_id FROM settings WHERE (bot_id LIKE '%8958935808%' OR bot_id = '' OR bot_id IS NULL) ORDER BY (CASE WHEN bot_id LIKE '%8958935808%' THEN 1 ELSE 2 END)");
+        $stmt->execute();
         $rows = $stmt->fetchAll();
         
         if (empty($rows)) {

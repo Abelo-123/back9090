@@ -6,7 +6,7 @@ import { PlatformGrid } from '../../components/PlatformGrid/PlatformGrid';
 import { CategoryModal } from '../../components/CategoryModal/CategoryModal';
 import { ServiceModal } from '../../components/ServiceModal/ServiceModal';
 import { NewsTicker } from '../../components/NewsTicker/NewsTicker';
-import { hapticImpact, hapticNotification, getInitDataString } from '../../helpers/telegram';
+import { hapticImpact, hapticNotification, getInitDataString, getTelegramBotId } from '../../helpers/telegram';
 import { PhoneVerification } from '../../components/PhoneVerification/PhoneVerification';
 
 
@@ -134,6 +134,7 @@ export function OrderPage() {
 
         try {
             const initData = await getInitDataString();
+            const botId = getTelegramBotId();
             const res = await fetch(`${import.meta.env.VITE_NODE_API_URL || 'https://paxyoback.infinityfreeapp.com'}/orders/place`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -142,6 +143,7 @@ export function OrderPage() {
                     link: link.trim(),
                     quantity: q,
                     initData,
+                    ...(botId ? { bot_id: botId } : {}),
                     comments: (showComments || showCommentOwner) && comments.trim() ? comments.trim() : undefined,
                     answer_number: showPoll && answerNumber ? parseInt(answerNumber, 10) : undefined,
                 })

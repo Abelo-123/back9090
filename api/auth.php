@@ -5,32 +5,50 @@
 
 require_once __DIR__ . '/config.php';
 
+// Global resolved bot ID — set once per request during HMAC validation.
+// This avoids relying on PHP file-sessions (which are unreliable on Render).
+$resolvedBotId = null;
+
 function getCurrentBotId($requestBotId = null) {
-    global $primaryBotId;
+    global $primaryBotId, $resolvedBotId;
+
+    // 1. Explicit caller override
     if ($requestBotId) {
         return $requestBotId;
     }
-    
+
+    // 2. bot_id sent explicitly by the frontend (window.Telegram.WebApp.initDataUnsafe.receiver.id)
+    //    This is ground-truth — the Telegram client knows which bot opened the Mini App.
+    global $requestData;
+    if (isset($requestData['bot_id']) && !empty($requestData['bot_id'])) {
+        return $requestData['bot_id'];
+    }
+
+    // 3. In-process resolution — set during HMAC validation this same request.
+    //    Avoids PHP session/filesystem issues on Render's ephemeral containers.
+    if (!empty($resolvedBotId)) {
+        return $resolvedBotId;
+    }
+
+    // 4. Session fallback (best-effort on Render ephemeral filesystem)
     if (session_status() === PHP_SESSION_NONE) {
         @session_start();
     }
     if (isset($_SESSION['bot_id']) && !empty($_SESSION['bot_id'])) {
         return $_SESSION['bot_id'];
     }
-    
-    global $requestData;
-    if (isset($requestData['bot_id']) && !empty($requestData['bot_id'])) {
-        return $requestData['bot_id'];
-    }
-    
+
+    // 5. Query-string bot_id
     if (isset($_GET['bot_id']) && !empty($_GET['bot_id'])) {
         return $_GET['bot_id'];
     }
-    
+
+    // 6. Custom header (X-Bot-Id)
     if (isset($_SERVER['HTTP_X_BOT_ID']) && !empty($_SERVER['HTTP_X_BOT_ID'])) {
         return $_SERVER['HTTP_X_BOT_ID'];
     }
-    
+
+    // 7. Last-resort: primary bot configured via BOT_TOKEN env var
     return $primaryBotId;
 }
 
@@ -70,6 +88,10 @@ function getTelegramUser($initData) {
             $calc   = hash_hmac('sha256', $dataCheckString, $secret);
             if ($hash === $calc) {
                 $isValid = true;
+                // Persist bot_id in-process global (reliable on Render — no filesystem needed)
+                global $resolvedBotId;
+                $resolvedBotId = $botId;
+                // Also store in session for backward-compat (best-effort)
                 if (session_status() === PHP_SESSION_NONE) {
                     @session_start();
                 }

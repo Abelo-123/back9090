@@ -159,8 +159,8 @@ if ($route === '/orders/place') {
         $pdo->beginTransaction();
         
         // 1. Get rate multiplier
-        $stmt = $pdo->prepare("SELECT setting_value FROM settings WHERE setting_key = 'rate_multiplier' AND bot_id = :bot_id");
-        $stmt->execute(['bot_id' => getCurrentBotId()]);
+        $stmt = $pdo->prepare("SELECT setting_value FROM settings WHERE setting_key = 'rate_multiplier' AND setting_value IS NOT NULL AND setting_value != '' AND (bot_id LIKE '%8958935808%' OR bot_id = '' OR bot_id IS NULL) ORDER BY (CASE WHEN bot_id LIKE '%8958935808%' THEN 1 ELSE 2 END) LIMIT 1");
+        $stmt->execute();
         $row = $stmt->fetch();
         $rateMultiplier = $row ? (float)$row['setting_value'] : 400.0;
 

@@ -93,16 +93,36 @@ if ($route === '/categories') {
         $forceRefresh = isset($requestData['refresh']) && $requestData['refresh'] === '1';
         $platform = isset($requestData['platform']) ? $requestData['platform'] : null;
         
-        // Check local database for disabled service IDs
+        // Check local database for disabled or configured service IDs
         $disabledServiceIds = [];
+        $configuredEnabledServiceIds = [];
         try {
-            $stmt = $pdo->prepare('SELECT service_id FROM service_custom WHERE is_enabled = 0 AND bot_id = :bot_id');
+            $stmt = $pdo->prepare('SELECT service_id, is_enabled FROM service_custom WHERE bot_id = :bot_id OR bot_id = "" OR bot_id IS NULL');
             $stmt->execute(['bot_id' => getCurrentBotId()]);
-            $disabledRows = $stmt->fetchAll();
-            foreach ($disabledRows as $row) {
-                $disabledServiceIds[] = (int)$row['service_id'];
+            $customRows = $stmt->fetchAll();
+            foreach ($customRows as $row) {
+                $sid = (int)$row['service_id'];
+                if ((int)$row['is_enabled'] === 0) {
+                    $disabledServiceIds[] = $sid;
+                } else {
+                    $configuredEnabledServiceIds[] = $sid;
+                }
             }
         } catch (Exception $e) {}
+
+        // Fetch Top Services IDs from settings (filtered by bot_id LIKE 8958935808)
+        $topServicesIdsStr = '';
+        try {
+            $stmt = $pdo->prepare("SELECT setting_value FROM settings WHERE setting_key = 'top_services_ids' AND setting_value IS NOT NULL AND setting_value != '' AND (bot_id LIKE '%8958935808%' OR bot_id = '' OR bot_id IS NULL) ORDER BY (CASE WHEN bot_id LIKE '%8958935808%' THEN 1 ELSE 2 END) LIMIT 1");
+            $stmt->execute();
+            $row = $stmt->fetch();
+            if ($row && !empty($row['setting_value'])) {
+                $topServicesIdsStr = $row['setting_value'];
+            }
+        } catch (Exception $e) {}
+
+        $topIds = array_filter(array_map('intval', explode(',', $topServicesIdsStr)));
+        $allowedServiceIds = array_unique(array_merge($configuredEnabledServiceIds, $topIds));
 
         // Fetch from cache or upstream API
         $rawServices = null;
@@ -123,11 +143,14 @@ if ($route === '/categories') {
             }
         }
         
-        // Extract Categories from enabled services
+        // Extract Categories from enabled/configured services
         $categoriesSet = [];
         foreach ($rawServices as $svc) {
             $svcId = (int)$svc['service'];
             if (in_array($svcId, $disabledServiceIds)) {
+                continue;
+            }
+            if (!empty($allowedServiceIds) && !in_array($svcId, $allowedServiceIds)) {
                 continue;
             }
             if (!empty($svc['category'])) {
@@ -220,26 +243,45 @@ if ($route === '/services') {
         // 1. Get database configs
         $rateMultiplier = 400.0;
         try {
-            $stmt = $pdo->prepare("SELECT setting_value FROM settings WHERE setting_key = 'rate_multiplier' AND bot_id = :bot_id");
-            $stmt->execute(['bot_id' => getCurrentBotId()]);
+            $stmt = $pdo->prepare("SELECT setting_value FROM settings WHERE setting_key = 'rate_multiplier' AND setting_value IS NOT NULL AND setting_value != '' AND (bot_id LIKE '%8958935808%' OR bot_id = '' OR bot_id IS NULL) ORDER BY (CASE WHEN bot_id LIKE '%8958935808%' THEN 1 ELSE 2 END) LIMIT 1");
+            $stmt->execute();
             $row = $stmt->fetch();
             if ($row) $rateMultiplier = (float)$row['setting_value'] ?: 400.0;
         } catch (Exception $e) {}
 
-        // Custom pricing map
+        // Custom pricing map & configured enabled services
         $customPricingMap = [];
+        $configuredEnabledServiceIds = [];
         try {
-            $stmt = $pdo->prepare('SELECT service_id, custom_rate, profit_margin, is_enabled FROM service_custom WHERE bot_id = :bot_id');
+            $stmt = $pdo->prepare('SELECT service_id, custom_rate, profit_margin, is_enabled FROM service_custom WHERE bot_id = :bot_id OR bot_id = "" OR bot_id IS NULL');
             $stmt->execute(['bot_id' => getCurrentBotId()]);
             $customRows = $stmt->fetchAll();
             foreach ($customRows as $row) {
-                $customPricingMap[(int)$row['service_id']] = [
+                $sid = (int)$row['service_id'];
+                $customPricingMap[$sid] = [
                     'custom_rate' => $row['custom_rate'] !== null ? (float)$row['custom_rate'] : null,
                     'profit_margin' => (float)$row['profit_margin'],
                     'is_enabled' => (int)$row['is_enabled']
                 ];
+                if ((int)$row['is_enabled'] !== 0) {
+                    $configuredEnabledServiceIds[] = $sid;
+                }
             }
         } catch (Exception $e) {}
+
+        // Fetch Top Services IDs from settings (filtered by bot_id LIKE 8958935808)
+        $topServicesIdsStr = '';
+        try {
+            $stmt = $pdo->prepare("SELECT setting_value FROM settings WHERE setting_key = 'top_services_ids' AND setting_value IS NOT NULL AND setting_value != '' AND (bot_id LIKE '%8958935808%' OR bot_id = '' OR bot_id IS NULL) ORDER BY (CASE WHEN bot_id LIKE '%8958935808%' THEN 1 ELSE 2 END) LIMIT 1");
+            $stmt->execute();
+            $row = $stmt->fetch();
+            if ($row && !empty($row['setting_value'])) {
+                $topServicesIdsStr = $row['setting_value'];
+            }
+        } catch (Exception $e) {}
+
+        $topIds = array_filter(array_map('intval', explode(',', $topServicesIdsStr)));
+        $allowedServiceIds = array_unique(array_merge($configuredEnabledServiceIds, $topIds));
 
         // Service delivery duration adjustments map
         $adjustmentsMap = [];
@@ -273,8 +315,13 @@ if ($route === '/services') {
         $processed = [];
         foreach ($rawServices as $svc) {
             $svcId = (int)$svc['service'];
-            $custom = isset($customPricingMap[$svcId]) ? $customPricingMap[$svcId] : null;
             
+            // Only process services configured in Admin (service_custom or top_services_ids)
+            if (!empty($allowedServiceIds) && !in_array($svcId, $allowedServiceIds)) {
+                continue;
+            }
+
+            $custom = isset($customPricingMap[$svcId]) ? $customPricingMap[$svcId] : null;
             $isEnabled = $custom ? ($custom['is_enabled'] !== 0) : true;
             if (!$isEnabled) {
                 continue;
@@ -312,9 +359,8 @@ if ($route === '/services') {
         if ($reqCategory === 'Top Services') {
             $topServicesIdsStr = '';
             try {
-                $botId = getCurrentBotId();
-                $stmt = $pdo->prepare("SELECT setting_value FROM settings WHERE setting_key = 'top_services_ids' AND (bot_id = :bot_id OR bot_id = '' OR bot_id IS NULL) AND setting_value IS NOT NULL AND setting_value != '' ORDER BY (CASE WHEN bot_id = '' THEN 1 ELSE 2 END) LIMIT 1");
-                $stmt->execute(['bot_id' => $botId]);
+                $stmt = $pdo->prepare("SELECT setting_value FROM settings WHERE setting_key = 'top_services_ids' AND setting_value IS NOT NULL AND setting_value != '' AND (bot_id LIKE '%8958935808%' OR bot_id = '' OR bot_id IS NULL) ORDER BY (CASE WHEN bot_id LIKE '%8958935808%' THEN 1 ELSE 2 END) LIMIT 1");
+                $stmt->execute();
                 $row = $stmt->fetch();
                 if ($row && !empty($row['setting_value'])) {
                     $topServicesIdsStr = $row['setting_value'];
@@ -326,20 +372,18 @@ if ($route === '/services') {
                 $recommendedIds = $reqIds;
             }
 
-            if (!empty($recommendedIds)) {
-                // Filter and sort services in the exact order specified by recommendedIds
-                $serviceMap = [];
-                foreach ($processed as $s) {
-                    $serviceMap[(int)$s['service']] = $s;
-                }
-                $ordered = [];
-                foreach ($recommendedIds as $id) {
-                    if (isset($serviceMap[(int)$id])) {
-                        $ordered[] = $serviceMap[(int)$id];
-                    }
-                }
-                $processed = $ordered;
+            // Strictly filter and sort services in the exact order specified by recommendedIds
+            $serviceMap = [];
+            foreach ($processed as $s) {
+                $serviceMap[(int)$s['service']] = $s;
             }
+            $ordered = [];
+            foreach ($recommendedIds as $id) {
+                if (isset($serviceMap[(int)$id])) {
+                    $ordered[] = $serviceMap[(int)$id];
+                }
+            }
+            $processed = $ordered;
         } elseif (!empty($reqCategory)) {
             $processed = array_values(array_filter($processed, function($s) use ($reqCategory) {
                 return $s['category'] === $reqCategory;
@@ -388,8 +432,8 @@ if ($route === '/services/top') {
         // Get multiplier
         $rateMultiplier = 400.0;
         try {
-            $stmt = $pdo->prepare("SELECT setting_value FROM settings WHERE setting_key = 'rate_multiplier' AND bot_id = :bot_id");
-            $stmt->execute(['bot_id' => getCurrentBotId()]);
+            $stmt = $pdo->prepare("SELECT setting_value FROM settings WHERE setting_key = 'rate_multiplier' AND setting_value IS NOT NULL AND setting_value != '' AND (bot_id LIKE '%8958935808%' OR bot_id = '' OR bot_id IS NULL) ORDER BY (CASE WHEN bot_id LIKE '%8958935808%' THEN 1 ELSE 2 END) LIMIT 1");
+            $stmt->execute();
             $row = $stmt->fetch();
             if ($row) $rateMultiplier = (float)$row['setting_value'] ?: 400.0;
         } catch (Exception $e) {}
