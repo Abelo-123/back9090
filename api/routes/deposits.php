@@ -73,11 +73,11 @@ function chapaVerifyPayment($txRef) {
     
     $decoded = json_decode($res['body'], true);
     
-    $topStatus = isset($decoded['status']) ? strtolower($decoded['status']) : '';
     $dataStatus = isset($decoded['data']['status']) ? strtolower($decoded['data']['status']) : '';
     
+    // STRICT SECURITY: Only consider payment successful if data.status is success, paid, or completed.
+    // NEVER check top-level $decoded['status'], which is merely Chapa's API HTTP response wrapper ("success" = API request processed).
     $isSuccess = ($res['code'] === 200) && (
-        $topStatus === 'success' || 
         $dataStatus === 'success' || 
         $dataStatus === 'paid' || 
         $dataStatus === 'completed'
@@ -268,9 +268,12 @@ if ($route === '/complete-deposit') {
         $chapaRef = isset($requestData['chapa_ref']) ? $requestData['chapa_ref'] : '';
         $initData = isset($requestData['initData']) ? $requestData['initData'] : '';
         
+        // SECURITY: Only trust Telegram-validated initData. Never fall back to
+        // a client-supplied user_id — an attacker could impersonate any user.
         $tgId = getTelegramUserId($initData);
         if (!$tgId) {
-            $tgId = isset($requestData['user_id']) ? $requestData['user_id'] : '999999999999';
+            echo json_encode(['success' => false, 'error' => 'User not authenticated']);
+            exit;
         }
         
         if (empty($txRef)) {
@@ -278,16 +281,21 @@ if ($route === '/complete-deposit') {
             exit;
         }
         
-        // 1. Check if already successfully processed
-        $stmt = $pdo->prepare('SELECT * FROM deposits WHERE tx_ref = :tx_ref');
-        $stmt->execute(['tx_ref' => $txRef]);
+        // SECURITY FIX 1: Ownership check — the deposit MUST belong to the authenticated user.
+        // SECURITY FIX 2: No on-the-fly deposit creation. If the tx_ref is not already in our
+        // DB it was never initialized by our server; reject fabricated references immediately.
+        $stmt = $pdo->prepare('SELECT * FROM deposits WHERE tx_ref = :tx_ref AND user_id = :user_id');
+        $stmt->execute(['tx_ref' => $txRef, 'user_id' => $tgId]);
         $deposit = $stmt->fetch();
         
-        if ($deposit) {
-            $_SESSION['bot_id'] = $deposit['bot_id'];
+        if (!$deposit) {
+            echo json_encode(['success' => false, 'error' => 'Deposit not found or does not belong to this user']);
+            exit;
         }
         
-        if ($deposit && $deposit['status'] === 'success') {
+        $_SESSION['bot_id'] = $deposit['bot_id'];
+        
+        if ($deposit['status'] === 'success') {
             $stmt = $pdo->prepare('SELECT balance FROM auth WHERE tg_id = :tg_id AND bot_id = :bot_id');
             $stmt->execute(['tg_id' => $deposit['user_id'], 'bot_id' => $deposit['bot_id']]);
             $u = $stmt->fetch();
@@ -302,36 +310,20 @@ if ($route === '/complete-deposit') {
         // 2. Call Chapa verification API outside database lock
         $verifyResult = chapaVerifyPayment($txRef);
         $chapaStatus = isset($verifyResult['data']['status']) ? strtolower($verifyResult['data']['status']) : '';
-        $isSuccess = $verifyResult['success'] || ($chapaStatus === 'success' || $chapaStatus === 'paid' || $chapaStatus === 'completed');
+        $isSuccess = $verifyResult['success'] && ($chapaStatus === 'success' || $chapaStatus === 'paid' || $chapaStatus === 'completed');
         
         // 3. Write updates inside database transaction
         $pdo->beginTransaction();
         try {
-            // Lock deposit row FOR UPDATE
-            $stmt = $pdo->prepare('SELECT * FROM deposits WHERE tx_ref = :tx_ref FOR UPDATE');
-            $stmt->execute(['tx_ref' => $txRef]);
+            // Lock deposit row FOR UPDATE (re-fetch with lock)
+            $stmt = $pdo->prepare('SELECT * FROM deposits WHERE tx_ref = :tx_ref AND user_id = :user_id FOR UPDATE');
+            $stmt->execute(['tx_ref' => $txRef, 'user_id' => $tgId]);
             $deposit = $stmt->fetch();
             
-            if ($deposit) {
-                $_SESSION['bot_id'] = $deposit['bot_id'];
-            }
-            
             if (!$deposit) {
-                if ($amount > 0) {
-                    $stmt = $pdo->prepare("INSERT INTO deposits (user_id, bot_id, amount, tx_ref, status, reference_id) VALUES (:user_id, :bot_id, :amount, :tx_ref, 'pending', :reference_id)");
-                    $stmt->execute(['user_id' => $tgId, 'bot_id' => getCurrentBotId(), 'amount' => $amount, 'tx_ref' => $txRef, 'reference_id' => $txRef]);
-                    
-                    $stmt = $pdo->prepare('SELECT * FROM deposits WHERE tx_ref = :tx_ref FOR UPDATE');
-                    $stmt->execute(['tx_ref' => $txRef]);
-                    $deposit = $stmt->fetch();
-                    if ($deposit) {
-                        $_SESSION['bot_id'] = $deposit['bot_id'];
-                    }
-                } else {
-                    $pdo->rollBack();
-                    echo json_encode(['success' => false, 'error' => 'Deposit record not found']);
-                    exit;
-                }
+                $pdo->rollBack();
+                echo json_encode(['success' => false, 'error' => 'Deposit not found']);
+                exit;
             }
             
             if ($deposit['status'] === 'success') {
@@ -413,9 +405,12 @@ if ($route === '/verify-deposit') {
         $txRef = isset($requestData['tx_ref']) ? $requestData['tx_ref'] : null;
         $initData = isset($requestData['initData']) ? $requestData['initData'] : '';
         
+        // SECURITY: Reject any request without a valid Telegram-authenticated user.
+        // NEVER fall back to a client-supplied user_id.
         $tgId = getTelegramUserId($initData);
         if (!$tgId) {
-            $tgId = isset($requestData['user_id']) ? $requestData['user_id'] : '999999999999';
+            echo json_encode(['success' => false, 'error' => 'User not authenticated']);
+            exit;
         }
         
         if (empty($txRef)) {
@@ -423,19 +418,18 @@ if ($route === '/verify-deposit') {
             exit;
         }
         
-        // Check local database
-        $stmt = $pdo->prepare('SELECT status, amount, user_id, bot_id FROM deposits WHERE tx_ref = :tx_ref');
-        $stmt->execute(['tx_ref' => $txRef]);
+        // SECURITY: ownership check — the deposit MUST belong to the authenticated user.
+        // This prevents a user from verifying (and stealing) another user's deposit.
+        $stmt = $pdo->prepare('SELECT status, amount, user_id, bot_id FROM deposits WHERE tx_ref = :tx_ref AND user_id = :user_id');
+        $stmt->execute(['tx_ref' => $txRef, 'user_id' => $tgId]);
         $depositCheck = $stmt->fetch();
         
-        if ($depositCheck) {
-            $_SESSION['bot_id'] = $depositCheck['bot_id'];
-        }
-        
         if (!$depositCheck) {
-            echo json_encode(['success' => false, 'message' => 'Deposit record not found in our system']);
+            echo json_encode(['success' => false, 'message' => 'Deposit record not found or does not belong to this user']);
             exit;
         }
+        
+        $_SESSION['bot_id'] = $depositCheck['bot_id'];
         
         if ($depositCheck['status'] === 'success') {
             $stmt = $pdo->prepare('SELECT balance FROM auth WHERE tg_id = :tg_id AND bot_id = :bot_id');
@@ -465,7 +459,7 @@ if ($route === '/verify-deposit') {
         
         $chapaData = $verifyResult['data'];
         $chapaStatus = isset($chapaData['status']) ? strtolower($chapaData['status']) : '';
-        $isActuallySuccess = $verifyResult['success'] || ($chapaStatus === 'success' || $chapaStatus === 'paid' || $chapaStatus === 'completed');
+        $isActuallySuccess = $verifyResult['success'] && ($chapaStatus === 'success' || $chapaStatus === 'paid' || $chapaStatus === 'completed');
         
         if (!$isActuallySuccess) {
             $isFailed = ($chapaStatus === 'failed' || strpos($chapaStatus, 'reject') !== false || strpos($chapaStatus, 'cancel') !== false);
@@ -616,7 +610,7 @@ if ($route === '/chapa-callback') {
         // 2. Call Chapa verification outside DB lock
         $verifyResult = chapaVerifyPayment($txRef);
         $chapaStatus = isset($verifyResult['data']['status']) ? strtolower($verifyResult['data']['status']) : '';
-        $isSuccess = $verifyResult['success'] || ($chapaStatus === 'success' || $chapaStatus === 'paid' || $chapaStatus === 'completed');
+        $isSuccess = $verifyResult['success'] && ($chapaStatus === 'success' || $chapaStatus === 'paid' || $chapaStatus === 'completed');
         
         // 3. Write within transaction
         $pdo->beginTransaction();
