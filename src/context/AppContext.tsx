@@ -175,64 +175,70 @@ export function AppProvider({ children }: { children: ReactNode }) {
     useEffect(() => {
         const loadData = async () => {
             setIsLoading(true);
-            // Load services (most important)
-            try {
-                const servicesData = await api.getServices(true);
-                const transformed: Service[] = servicesData.map((s: any) => ({
-                    id: s.service || s.id,
-                    category: s.category,
-                    name: s.name,
-                    type: s.type as Service['type'],
-                    rate: parseFloat(s.rate),
-                    original_rate: parseFloat(s.original_rate ?? s.rate),
-                    min: s.min,
-                    max: s.max,
-                    averageTime: s.average_time || s.averageTime || '',
-                    refill: s.refill,
-                    cancel: s.cancel,
-                    custom_description: s.custom_description,
-                }));
-                setServices(transformed);
-            } catch (err) {
-                console.error('Failed to load services:', err);
-            }
 
-            // Load settings (independent of services) - always fetch fresh
+            // 1. Fetch Services & Settings in PARALLEL for instant startup
             try {
-                localStorage.removeItem('paxyo_settings_cache');
-                const settingsData = await api.getSettings(false);
-                const rawTopIds = settingsData?.topServicesIds;
-                let topServicesIdsStr = '';
-                let parsedIds: number[] = [];
+                const [servicesRes, settingsRes] = await Promise.allSettled([
+                    api.getServices(true),
+                    api.getSettings(true)
+                ]);
 
-                if (Array.isArray(rawTopIds)) {
-                    parsedIds = (rawTopIds as any[]).map(n => Number(n)).filter(n => !isNaN(n));
-                    topServicesIdsStr = parsedIds.join(', ');
-                } else if (typeof rawTopIds === 'string' && rawTopIds.trim()) {
-                    topServicesIdsStr = rawTopIds;
-                    parsedIds = rawTopIds
-                        .split(',')
-                        .map(s => parseInt(s.trim(), 10))
-                        .filter(n => !isNaN(n));
+                if (servicesRes.status === 'fulfilled') {
+                    const transformed: Service[] = servicesRes.value.map((s: any) => ({
+                        id: s.service || s.id,
+                        category: s.category,
+                        name: s.name,
+                        type: s.type as Service['type'],
+                        rate: parseFloat(s.rate),
+                        original_rate: parseFloat(s.original_rate ?? s.rate),
+                        min: s.min,
+                        max: s.max,
+                        averageTime: s.average_time || s.averageTime || '',
+                        refill: s.refill,
+                        cancel: s.cancel,
+                        custom_description: s.custom_description,
+                    }));
+                    setServices(transformed);
                 }
 
-                _setSettings({
-                    rateMultiplier: settingsData.rateMultiplier || 1,
-                    discountPercent: settingsData.discountPercent || 0,
-                    holidayName: settingsData.holidayName || '',
-                    maintenanceMode: settingsData.maintenanceMode || false,
-                    userCanOrder: settingsData.userCanOrder !== false,
-                    marqueeText: settingsData.marqueeText || 'Welcome to Paxyo SMM!',
-                    topServicesIds: topServicesIdsStr,
-                    botUsername: settingsData.botUsername || 'paxyo_bot',
-                });
+                if (settingsRes.status === 'fulfilled') {
+                    const settingsData = settingsRes.value;
+                    const rawTopIds = settingsData?.topServicesIds;
+                    let topServicesIdsStr = '';
+                    let parsedIds: number[] = [];
 
-                setRecommendedIds(parsedIds);
+                    if (Array.isArray(rawTopIds)) {
+                        parsedIds = (rawTopIds as any[]).map(n => Number(n)).filter(n => !isNaN(n));
+                        topServicesIdsStr = parsedIds.join(', ');
+                    } else if (typeof rawTopIds === 'string' && rawTopIds.trim()) {
+                        topServicesIdsStr = rawTopIds;
+                        parsedIds = rawTopIds
+                            .split(',')
+                            .map(s => parseInt(s.trim(), 10))
+                            .filter(n => !isNaN(n));
+                    }
+
+                    _setSettings({
+                        rateMultiplier: settingsData.rateMultiplier || 1,
+                        discountPercent: settingsData.discountPercent || 0,
+                        holidayName: settingsData.holidayName || '',
+                        maintenanceMode: settingsData.maintenanceMode || false,
+                        userCanOrder: settingsData.userCanOrder !== false,
+                        marqueeText: settingsData.marqueeText || 'Welcome to Paxyo SMM!',
+                        topServicesIds: topServicesIdsStr,
+                        botUsername: settingsData.botUsername || 'paxyo_bot',
+                    });
+
+                    setRecommendedIds(parsedIds);
+                }
             } catch (err) {
-                console.error('Failed to load settings:', err);
+                console.error('Failed to load initial UI data:', err);
+            } finally {
+                // Instantly unblock UI spinner as soon as initial services/settings are ready!
+                setIsLoading(false);
             }
 
-            // Load user/init data (independent)
+            // 2. Asynchronously load user deposits, orders, and balance in background (does not block UI)
             try {
                 const initData = await getInitDataString();
                 if (initData) {
@@ -243,10 +249,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
                     }).catch(() => { });
                 }
             } catch (err) {
-                console.error('Failed to load user data:', err);
+                console.error('Failed to load user background data:', err);
             }
-
-            setIsLoading(false);
         };
         loadData();
     }, [refreshServices, refreshDeposits, refreshOrders]);
