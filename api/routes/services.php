@@ -143,14 +143,11 @@ if ($route === '/categories') {
             }
         }
         
-        // Extract Categories from enabled/configured services
+        // Extract Categories from enabled/active services
         $categoriesSet = [];
         foreach ($rawServices as $svc) {
             $svcId = (int)$svc['service'];
             if (in_array($svcId, $disabledServiceIds)) {
-                continue;
-            }
-            if (!empty($allowedServiceIds) && !in_array($svcId, $allowedServiceIds)) {
                 continue;
             }
             if (!empty($svc['category'])) {
@@ -316,8 +313,8 @@ if ($route === '/services') {
         foreach ($rawServices as $svc) {
             $svcId = (int)$svc['service'];
             
-            // Only process services configured in Admin (service_custom or top_services_ids)
-            if (!empty($allowedServiceIds) && !in_array($svcId, $allowedServiceIds)) {
+            // Skip explicitly disabled services
+            if (in_array($svcId, $disabledServiceIds)) {
                 continue;
             }
 
