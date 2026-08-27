@@ -9,7 +9,16 @@ description: Complete guide for building, configuring, and maintaining Telegram 
 
 ---
 
-# PART 1: THE THINKING FRAMEWORK
+## 1.0 Mandatory First Step — Live Context Check
+
+Before starting ANY task, read the platform diagnostic file:
+```
+D:\next\apps\mini-app\DYNAMIC_ENV_DB_OVERVIEW.txt
+```
+If fresh live data is needed, run:
+```bash
+node D:\next\apps\mini-app\fetch_render_and_db.js
+```
 
 ## 1.1 The Master Algorithm
 
@@ -17,8 +26,12 @@ Before ANY action, run this mental checklist:
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│                    THINK → PLAN → ACT → VERIFY                 │
+│              CONTEXT → THINK → PLAN → ACT → VERIFY              │
 ├─────────────────────────────────────────────────────────────────┤
+│                                                                 │
+│  0. CONTEXT: Read DYNAMIC_ENV_DB_OVERVIEW.txt                   │
+│     ├── Check active DB schema & live table columns             │
+│     └── Check 5-service Render env vars and active credentials  │
 │                                                                 │
 │  1. THINK: What is the user actually asking for?                │
 │     ├── Surface request (what they said)                        │
@@ -26,17 +39,20 @@ Before ANY action, run this mental checklist:
 │     └── Optimal outcome (what would delight them)               │
 │                                                                 │
 │  2. PLAN: What's the minimal path to the goal?                  │
-│     ├── Files to modify (list them)                             │
-│     ├── Order of operations (dependencies first)                │
-│     └── Potential failure points (anticipate)                   │
+│     ├── Which of the 5 services does this touch?                │
+│     │   (Client UI / Client Server / Admin UI / Admin Server / Bot)
+│     ├── Which DB tables are involved? (Exact schema from doc)   │
+│     ├── Order of operations (DB schema → Backend API → Frontend)│
+│     └── Potential failure points (bot_id scoping, Telegram auth)│
 │                                                                 │
 │  3. ACT: Execute with precision                                 │
+│     ├── Scope ALL DB queries with bot_id (multi-bot platform)   │
 │     ├── One change at a time when risky                         │
 │     ├── Batch changes when safe                                 │
 │     └── Preserve working state                                  │
 │                                                                 │
 │  4. VERIFY: Confirm success                                     │
-│     ├── No errors in terminal                                   │
+│     ├── No TypeScript / ESLint errors                           │
 │     ├── Feature works as expected                               │
 │     └── No regressions                                          │
 │                                                                 │
@@ -280,9 +296,45 @@ RULE 3: Avoid memory leaks in async
 
 ---
 
-# PART 3: DECISION FRAMEWORKS
+# PART 3: DECISION FRAMEWORKS & PLATFORM RULES
 
-## 3.1 File Modification Decision Matrix
+## 3.0 Platform Architecture (5 Active Services)
+
+| Role | Local Folder | Render URL | Main Files |
+|:---|:---|:---|:---|
+| **CLIENT app** | `D:\next\apps\mini-app` | https://paxyoo.onrender.com | `src/App.tsx`, `src/pages/` |
+| **CLIENT server** | `D:\next\apps\mini-app\api` | https://back9090-1.onrender.com | `api/index.php`, `api/routes/` |
+| **ADMIN app** | `D:\next\apps\mini-app-admin` | https://mini-app-admin.onrender.com | `src/App.tsx`, `src/pages/` |
+| **ADMIN server** | `D:\next\apps\mini-app-admin\server` | https://padmin121-1.onrender.com | `server/index.js` |
+| **BOT** | `D:\next\paxyo_bot` | https://pax-bot121.onrender.com | `bot.js` |
+
+## 3.1 Multi-Bot & Database Rules (CRITICAL)
+
+- ✅ **Always scope ALL queries with `bot_id`** — this is a multi-bot platform.
+- ✅ Primary key on `auth` is composite: `(tg_id, bot_id)`.
+- ✅ Use `tg_id` (not `user_id`) when joining with the `auth` table.
+- ✅ Use exact table and column names from the live schema in `DYNAMIC_ENV_DB_OVERVIEW.txt`.
+- ✅ All monetary values & deposit amounts are in **ETB (Ethiopian Birr)**.
+- ❌ **NEVER DROP or ALTER tables** without explicit user confirmation.
+
+**Key Database Tables:**
+- `auth`: User accounts (`tg_id` + `bot_id` composite PK)
+- `orders`: Social Media Marketing (SMM) orders via GodOfPanel
+- `deposits`: Payment deposit logs via Chapa API
+- `transactions`: Wallet ledger (credit / debit entries)
+- `services` & `service_custom`: Base service catalog & bot-level rate multipliers
+- `settings`: Per-bot key/value settings
+
+## 3.2 Environment Variable Rules
+
+- **CLIENT app**: Uses `import.meta.env.VITE_*` (injected at build time by Vite).
+- **CLIENT server**: Uses PHP `getEnvVar()` reading Render container env vars.
+- **ADMIN server**: Uses `process.env.*` (Node.js runtime).
+- **BOT**: Uses `process.env.*` loaded on startup.
+- ❌ **NEVER hardcode credentials or tokens** — reference env var names in `DYNAMIC_ENV_DB_OVERVIEW.txt`.
+- ❌ **NEVER read local `.env` files** — always verify active live variables in Render.
+
+## 3.3 File Modification Decision Matrix
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
@@ -291,17 +343,15 @@ RULE 3: Avoid memory leaks in async
 │                                                                 │
 │  User wants to...           →  Modify...                        │
 │  ─────────────────────────────────────────────────────────────  │
-│  Add new page               →  src/pages/[New]/*, routes.tsx    │
-│  Change page behavior       →  src/pages/[Page]/[Page].tsx      │
-│  Change page appearance     →  src/pages/[Page]/[Page].css      │
-│  Add new data type          →  src/pages/[Page]/types.ts        │
-│  Add/change API call        →  src/pages/[Page]/api.ts          │
-│  Change routing             →  src/navigation/routes.tsx        │
-│  Change global styles       →  src/index.css                    │
-│  Change build config        →  vite.config.ts                   │
-│  Add dependency             →  package.json (then npm install)  │
-│  Change mock user data      →  src/mockEnv.ts                   │
-│  Change Telegram SDK setup  →  src/init.ts                      │
+│  Add/edit Client UI page    →  mini-app/src/pages/[Page]/*      │
+│  Add/edit Client API route  →  mini-app/api/routes/[route].php  │
+│  Add/edit Admin UI page     →  mini-app-admin/src/pages/*       │
+│  Add/edit Admin API route   →  mini-app-admin/server/routes/*   │
+│  Add/edit Telegram Bot cmd  →  paxyo_bot/bot.js                 │
+│  Change Client routing      →  mini-app/src/navigation/routes.tsx│
+│  Change global Client styles →  mini-app/src/index.css           │
+│  Change Vite build config   →  mini-app/vite.config.ts          │
+│  Refresh live DB context    →  node mini-app/fetch_render_and_db.js
 │                                                                 │
 └─────────────────────────────────────────────────────────────────┘
 ```
@@ -702,43 +752,60 @@ console.timeEnd('render');  // Outputs: render: 12.345ms
 ## 7.1 Command Cheatsheet
 
 ```bash
-npm run dev          # Start development server
+# Context Generator & Live Diagnostics
+cd D:\next\apps\mini-app
+node fetch_render_and_db.js  # Regenerate platform context & DB overview
+
+# Client App (React + Vite)
+cd D:\next\apps\mini-app
+npm run dev          # Start dev server (localhost:5173)
 npm run dev:https    # Start with HTTPS (for Telegram testing)
 npm run build        # Build for production
-npm run deploy       # Deploy to GitHub Pages
 npm run lint         # Check for code issues
-npm run lint:fix     # Auto-fix code issues
+
+# Admin App (React + Vite)
+cd D:\next\apps\mini-app-admin
+npm run dev          # Start Admin dev server
+
+# Telegram Bot (Node.js)
+cd D:\next\paxyo_bot
+node bot.js          # Run Telegram Bot locally
+
+# PHP API (back9090-1.onrender.com)
+# Hosted on Render — test via https://back9090-1.onrender.com/[route]
 ```
 
-## 7.2 Project Structure
+## 7.2 5-Service Project Structure
 
 ```
-src/
-├── index.tsx           # Entry point (don't modify)
-├── index.css           # Global styles
-├── init.ts             # Telegram SDK initialization
-├── mockEnv.ts          # Mock environment for browser testing
-├── components/         # Shared components
-│   ├── App.tsx         # Main app with routing
-│   └── Page.tsx        # Page wrapper
-├── navigation/
-│   └── routes.tsx      # Route definitions
-└── pages/              # Each page is a folder
-    └── [PageName]/
-        ├── index.ts    # export { PageName }
-        ├── types.ts    # TypeScript interfaces
-        ├── api.ts      # API functions
-        ├── [Name].tsx  # Component
-        └── [Name].css  # Styles
+D:\next\
+├── apps/
+│   ├── mini-app/                     ← CLIENT APP (React + Vite + PHP API)
+│   │   ├── src/
+│   │   │   ├── pages/[Page]/         ← Component, styles, types, api.ts
+│   │   │   ├── navigation/routes.tsx ← React router setup
+│   │   │   └── App.tsx               ← Main root component
+│   │   ├── api/                      ← PHP backend (back9090-1.onrender.com)
+│   │   │   ├── index.php             ← Main router
+│   │   │   └── routes/               ← Feature handlers (orders, deposits, etc.)
+│   │   ├── fetch_render_and_db.js    ← Live context generator
+│   │   └── DYNAMIC_ENV_DB_OVERVIEW.txt ← Auto-generated DB/Env context
+│   │
+│   └── mini-app-admin/               ← ADMIN APP (React + Node Server)
+│       ├── src/pages/                ← Admin frontend pages
+│       └── server/                   ← Admin backend server (padmin121-1)
+│
+└── paxyo_bot/                        ← TELEGRAM BOT (Node.js / Telegraf)
+    └── bot.js                        ← Main bot entrypoint
 ```
 
 ## 7.3 File Templates
 
-See CHEATSHEET.md for copy-paste templates.
+See `CHEATSHEET.md` for copy-paste templates.
 
 ---
 
-# PART 8: FINAL PRINCIPLES
+# PART 8: FINAL PRINCIPLES & VERIFICATION
 
 ## 8.1 The Hierarchy of Concerns
 
@@ -780,21 +847,23 @@ LAW 5: Murphy's Law
   → Handle all error cases. Don't assume happy path.
 ```
 
-## 8.3 The Ultimate Checklist
+## 8.3 The Ultimate Verification Checklist
 
-Before saying "done":
+Before considering any task complete:
 
 ```
-□ Feature works as requested
-□ Edge cases handled (empty, error, loading)
-□ No TypeScript errors
-□ No console errors
-□ Styles match design intent
-□ Works on mobile viewport
-□ Existing features still work
-□ Code is readable and maintainable
+[ ] Read DYNAMIC_ENV_DB_OVERVIEW.txt for context before starting
+[ ] All DB queries scoped with bot_id (multi-bot multi-tenant requirement)
+[ ] Table/column names match exact schema from DYNAMIC_ENV_DB_OVERVIEW.txt
+[ ] Primary key joins use tg_id (not user_id) when referencing auth table
+[ ] Monetary calculations handled in ETB (Ethiopian Birr)
+[ ] No hardcoded credentials, secret keys, or tokens
+[ ] No TypeScript errors (npm run build succeeded)
+[ ] No console errors
+[ ] Feature handles: loading, empty, error, and success states
+[ ] Existing features still work without regressions
 ```
 
 ---
 
-*Guide Version: 4.0 | Advanced Reasoning Edition | 2026-02-03*
+*Guide Version: 5.0 | Paxyo Multi-Bot Architecture Edition | 2026-08-25*

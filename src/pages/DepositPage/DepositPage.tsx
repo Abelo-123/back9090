@@ -204,11 +204,12 @@ export function DepositPage() {
             }
         }
 
-        // Exhausted all retries
+        // Exhausted all retries without payment confirmation
         if (timerRef.current) clearInterval(timerRef.current);
         setTimeLeft(0);
-        showToast('info', 'Your payment is being processed. Balance will update automatically.');
-        setStep('success');
+        activeTxRefRef.current = null;
+        showToast('info', 'Payment not confirmed yet. If completed, your balance will update automatically.');
+        setStep('amount');
     }, [setBalance, showToast, refreshDeposits, user]);
 
     // ─── Start Redirect Payment (Modal/Overlay Link) ─────────
