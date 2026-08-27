@@ -26,14 +26,32 @@ function fetchExactTargetRenderServices() {
     const matchedServices = [];
 
     for (const target of EXACT_TARGET_SERVICES) {
-        console.log(`🎯 Fetching live env vars for [${target.label}] ${target.serviceName} (${target.serviceId})...`);
+        console.log(`🎯 Fetching live env vars & deploy info for [${target.label}] ${target.serviceName} (${target.serviceId})...`);
         
         let envVars = [];
+        let serviceInfo = null;
+        let latestDeploy = null;
+
         try {
             const envData = curlGet(`https://api.render.com/v1/services/${target.serviceId}/env-vars?limit=100`);
             envVars = envData.map(e => e.envVar || e);
         } catch (e) {
             console.error(`Failed to fetch env vars for ${target.serviceName}: ${e.message}`);
+        }
+
+        try {
+            serviceInfo = curlGet(`https://api.render.com/v1/services/${target.serviceId}`);
+        } catch (e) {
+            console.error(`Failed to fetch service info for ${target.serviceName}: ${e.message}`);
+        }
+
+        try {
+            const deploys = curlGet(`https://api.render.com/v1/services/${target.serviceId}/deploys?limit=1`);
+            if (deploys && deploys.length > 0) {
+                latestDeploy = deploys[0].deploy;
+            }
+        } catch (e) {
+            console.error(`Failed to fetch deploy info for ${target.serviceName}: ${e.message}`);
         }
 
         matchedServices.push({
@@ -43,6 +61,15 @@ function fetchExactTargetRenderServices() {
             name: target.serviceName,
             type: target.serviceName.includes('admin') && !target.serviceName.includes('server') ? 'static_site' : 'web_service',
             url: target.url,
+            branch: serviceInfo?.branch || 'N/A',
+            autoDeploy: serviceInfo?.autoDeploy || 'N/A',
+            latestDeploy: latestDeploy ? {
+                id: latestDeploy.id,
+                status: latestDeploy.status,
+                commitId: latestDeploy.commit?.id,
+                commitMsg: latestDeploy.commit?.message,
+                createdAt: latestDeploy.createdAt
+            } : null,
             envVars
         });
     }
@@ -538,7 +565,12 @@ async function main() {
             output += `* ${s.archLabel}:\n`;
             output += `  Local Folder:   ${s.localFolder}\n`;
             output += `  Render URL:     ${s.url || 'N/A'}\n`;
-            output += `  Render Service: ${s.name} (ID: ${s.id})\n\n`;
+            output += `  Render Service: ${s.name} (ID: ${s.id})\n`;
+            output += `  Tracked Branch: ${s.branch} | Auto-Deploy: ${s.autoDeploy}\n`;
+            if (s.latestDeploy) {
+                output += `  Latest Deploy:  Status=${s.latestDeploy.status} | Commit=${s.latestDeploy.commitId?.substring(0, 7)} ("${s.latestDeploy.commitMsg?.replace(/\r?\n/g, ' ')}")\n`;
+            }
+            output += `\n`;
         }
 
         output += `=`.repeat(80) + `\n`;
@@ -547,9 +579,13 @@ async function main() {
 
         for (const s of targetServices) {
             output += `\n[${s.archLabel}] -> ${s.name}\n`;
-            output += `Service ID:   ${s.id}\n`;
-            output += `Service Type: ${s.type}\n`;
-            output += `Render URL:   ${s.url || 'N/A'}\n`;
+            output += `Service ID:     ${s.id}\n`;
+            output += `Service Type:   ${s.type}\n`;
+            output += `Render URL:     ${s.url || 'N/A'}\n`;
+            output += `Tracked Branch: ${s.branch} | Auto-Deploy: ${s.autoDeploy}\n`;
+            if (s.latestDeploy) {
+                output += `Latest Deploy:  ID=${s.latestDeploy.id} | Status=${s.latestDeploy.status} | Commit=${s.latestDeploy.commitId?.substring(0, 7)}\n`;
+            }
             output += `Environment Variables (${s.envVars.length}):\n`;
             for (const env of s.envVars) {
                 output += `  ${env.key} = ${env.value}\n`;

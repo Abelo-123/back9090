@@ -160,6 +160,17 @@ New feature or fix requested?
 
 ---
 
+## 🌐 RENDER DEPLOYMENT & BRANCH MANAGEMENT RULES
+
+- **Check Tracked Branch**: Verify which branch Render tracks for each service (see `DYNAMIC_ENV_DB_OVERVIEW.txt` or `curl` to Render API `GET /v1/services/{serviceId}`).
+- **Sync Main & Master**: If Render tracks `master`, push commits to both `main` and `master` (`git push origin main:master --force`) so Render detects new commits immediately.
+- **Fix Build Failures**: If Render build fails, check `package.json` for invalid JSON / Git conflict markers (`<<<<<<< HEAD`), syntax errors, or missing `Dockerfile`.
+- **Query Live Deploy Status**: Check live deploy status via Render API:
+  `curl.exe -s -H "Authorization: Bearer rnd_jGiasP5mGeM1P9sHBUzjUpamjy1o" "https://api.render.com/v1/services/{serviceId}/deploys?limit=1"`
+- **Verify Live Endpoint**: Test live URL health endpoint after deployment (e.g., `https://padmin121-1.onrender.com/api/health`).
+
+---
+
 ## ✅ VERIFICATION CHECKLIST — Before saying "done"
 
 - [ ] Read `DYNAMIC_ENV_DB_OVERVIEW.txt` for context before starting
@@ -170,6 +181,7 @@ New feature or fix requested?
 - [ ] Feature handles: loading, empty, error, success states
 - [ ] Existing features still work
 - [ ] For new API routes: tested against `back9090-1.onrender.com`
+- [ ] For Render deploys: verified commit pushed to tracked branch (`master`/`main`) & status is `live`
 
 ---
 
