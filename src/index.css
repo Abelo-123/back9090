@@ -36,6 +36,52 @@
   --duration-fast: 0.08s; --duration-base: 0.12s; --duration-slow: 0.2s;
 }
 
+/* ─── Light Mode Theme Override ──────────────────── */
+[data-theme="light"], html[data-theme="light"] body {
+  --tg-theme-bg-color: #ffffff;
+  --tg-theme-secondary-bg-color: #f4f4f6;
+  --tg-theme-text-color: #0f172a;
+  --tg-theme-hint-color: #64748b;
+  --tg-theme-subtitle-text-color: #64748b;
+  --tg-theme-button-color: #2481cc;
+  --tg-theme-button-text-color: #ffffff;
+  --tg-theme-section-separator-color: #e2e8f0;
+  --tg-theme-header-bg-color: #ffffff;
+  --tg-theme-bottom-bar-bg-color: #ffffff;
+  --surface-glass: #ffffff;
+  --surface-glass-border: #e2e8f0;
+  --surface-elevated: #f8fafc;
+  --app-bg: #f4f4f6;
+  --card-bg: #ffffff;
+  --text-main: #0f172a;
+  --text-muted: #64748b;
+  background-color: #f4f4f6 !important;
+  color: #0f172a !important;
+}
+
+/* ─── Dark Mode Theme Override ──────────────────── */
+[data-theme="dark"], html[data-theme="dark"] body {
+  --tg-theme-bg-color: #12121a;
+  --tg-theme-secondary-bg-color: #181824;
+  --tg-theme-text-color: #f8fafc;
+  --tg-theme-hint-color: #94a3b8;
+  --tg-theme-subtitle-text-color: #94a3b8;
+  --tg-theme-button-color: #7c5cfc;
+  --tg-theme-button-text-color: #ffffff;
+  --tg-theme-section-separator-color: rgba(255,255,255,0.08);
+  --tg-theme-header-bg-color: #12121a;
+  --tg-theme-bottom-bar-bg-color: #12121a;
+  --surface-glass: rgba(255,255,255,0.03);
+  --surface-glass-border: rgba(255,255,255,0.08);
+  --surface-elevated: #1e1e2d;
+  --app-bg: #181824;
+  --card-bg: #12121a;
+  --text-main: #f8fafc;
+  --text-muted: #94a3b8;
+  background-color: #181824 !important;
+  color: #f8fafc !important;
+}
+
 /* Premium Subtitle style */
 .cell-subtitle {
     color: var(--tg-subtitle) !important;

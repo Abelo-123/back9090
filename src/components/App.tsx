@@ -195,15 +195,19 @@ export function App() {
     ? (isSystemDark ? 'dark' : 'light') 
     : themeOverride;
 
-  // Sync background to body so the whole frame changes color
+  // Sync background to body and document root so the whole frame changes theme instantly
   useEffect(() => {
-    document.body.style.backgroundColor = activeAppearance === 'dark' ? '#000000' : '#ffffff';
-    document.body.style.color = activeAppearance === 'dark' ? '#ffffff' : '#000000';
+    document.documentElement.setAttribute('data-theme', activeAppearance);
+
+    const bg = activeAppearance === 'dark' ? '#181824' : '#f4f4f6';
+    const fg = activeAppearance === 'dark' ? '#f8fafc' : '#0f172a';
+    document.body.style.backgroundColor = bg;
+    document.body.style.color = fg;
     
     // Also sync with Telegram SDK for native theme matching
     import('../helpers/telegram').then(m => {
-      m.setBackgroundColor(activeAppearance === 'dark' ? '#000000' : '#ffffff');
-      m.setHeaderColor(activeAppearance === 'dark' ? '#000000' : '#ffffff');
+      m.setBackgroundColor(activeAppearance === 'dark' ? '#12121a' : '#ffffff');
+      m.setHeaderColor(activeAppearance === 'dark' ? '#12121a' : '#ffffff');
       m.setTheme(themeOverride === 'auto' ? 'system' : themeOverride === 'dark' ? 'dark' : 'light');
     });
   }, [activeAppearance, themeOverride]);
