@@ -29,3 +29,6 @@ build/
 
 # Misc
 *.pid
+powershell.cmd
+scratch/
+

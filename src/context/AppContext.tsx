@@ -129,11 +129,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const { data: qOrders = [], refetch: refreshOrders } = useQuery<Order[]>({
         queryKey: ['orders'],
         queryFn: async () => {
-            try {
-                await api.checkOrderStatus();
-            } catch (e) {
-                console.error('[Orders Sync] Sync with provider failed:', e);
-            }
+            // Check status asynchronously without blocking order list fetch
+            api.checkOrderStatus().catch(e => console.error('[Orders Sync] Sync with provider failed:', e));
             const data = await api.getOrders();
             return data.orders || [];
         },
@@ -174,7 +171,68 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
     useEffect(() => {
         const loadData = async () => {
-            setIsLoading(true);
+            let hasCachedServices = false;
+            try {
+                const cachedServices = localStorage.getItem('paxyo_services_cache');
+                if (cachedServices) {
+                    const parsed = JSON.parse(cachedServices);
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        const transformed: Service[] = parsed.map((s: any) => ({
+                            id: s.service || s.id,
+                            category: s.category,
+                            name: s.name,
+                            type: s.type as Service['type'],
+                            rate: parseFloat(s.rate),
+                            original_rate: parseFloat(s.original_rate ?? s.rate),
+                            min: s.min,
+                            max: s.max,
+                            averageTime: s.average_time || s.averageTime || '',
+                            refill: s.refill,
+                            cancel: s.cancel,
+                            custom_description: s.custom_description,
+                        }));
+                        setServices(transformed);
+                        hasCachedServices = true;
+                    }
+                }
+                const cachedSettings = localStorage.getItem('paxyo_settings_cache');
+                if (cachedSettings) {
+                    const settingsData = JSON.parse(cachedSettings);
+                    if (settingsData) {
+                        const rawTopIds = settingsData?.topServicesIds;
+                        let topServicesIdsStr = '';
+                        let parsedIds: number[] = [];
+
+                        if (Array.isArray(rawTopIds)) {
+                            parsedIds = (rawTopIds as any[]).map(n => Number(n)).filter(n => !isNaN(n));
+                            topServicesIdsStr = parsedIds.join(', ');
+                        } else if (typeof rawTopIds === 'string' && rawTopIds.trim()) {
+                            topServicesIdsStr = rawTopIds;
+                            parsedIds = rawTopIds
+                                .split(',')
+                                .map(s => parseInt(s.trim(), 10))
+                                .filter(n => !isNaN(n));
+                        }
+
+                        _setSettings({
+                            rateMultiplier: settingsData.rateMultiplier || 1,
+                            discountPercent: settingsData.discountPercent || 0,
+                            holidayName: settingsData.holidayName || '',
+                            maintenanceMode: settingsData.maintenanceMode || false,
+                            userCanOrder: settingsData.userCanOrder !== false,
+                            marqueeText: settingsData.marqueeText || 'Welcome to Paxyo SMM!',
+                            topServicesIds: topServicesIdsStr,
+                            botUsername: settingsData.botUsername || 'paxyo_bot',
+                        });
+                        setRecommendedIds(parsedIds);
+                    }
+                }
+            } catch (e) { }
+
+            // Only show full screen loading spinner if we don't have cached services
+            if (!hasCachedServices) {
+                setIsLoading(true);
+            }
 
             // 1. Fetch Services & Settings in PARALLEL for instant startup
             try {
@@ -198,7 +256,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
                         cancel: s.cancel,
                         custom_description: s.custom_description,
                     }));
-                    setServices(transformed);
+                    if (transformed.length > 0) setServices(transformed);
                 }
 
                 if (settingsRes.status === 'fulfilled') {
