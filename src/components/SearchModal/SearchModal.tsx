@@ -1,16 +1,19 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { List, Section, Input, Placeholder } from '@telegram-apps/telegram-ui';
 import { onBackButtonClick, showBackButton, hideBackButton } from '@telegram-apps/sdk-react';
 import type { Service, SocialPlatform } from '../../types';
 import { formatETB } from '../../constants';
 import { useAllServices } from '../../hooks/useAllServices';
 import { useApp } from '../../context/AppContext';
+import { useModalLock } from '../../hooks/useModalLock';
 
 interface Props {
     onClose: () => void;
 }
 
 export function SearchModal({ onClose }: Props) {
+    useModalLock();
     const { setSelectedPlatform, setSelectedCategory, setSelectedService, setActiveTab } = useApp();
     const [search, setSearch] = useState('');
     const { data: services = [], isLoading } = useAllServices();
@@ -77,12 +80,12 @@ export function SearchModal({ onClose }: Props) {
         onClose();
     };
 
-    return (
+    const modalContent = (
         <div style={{
             position: 'fixed',
             top: 0, left: 0, right: 0, bottom: 0,
             backgroundColor: 'var(--tg-theme-bg-color, #ffffff)',
-            zIndex: 9999,
+            zIndex: 99999,
             display: 'flex',
             flexDirection: 'column',
             animation: 'slideUp 0.3s ease-out'
@@ -111,7 +114,7 @@ export function SearchModal({ onClose }: Props) {
                     </svg>
                 </button>
             </div>
-            <div style={{ flex: 1, overflowY: 'auto', padding: '16px', paddingTop: '0px', paddingBottom: '150px' }}>
+            <div className="custom-scrollbar" style={{ flex: 1, overflowY: 'auto', padding: '16px', paddingTop: '0px', paddingBottom: '150px' }}>
                 <div style={{ padding: '8px 0 12px' }}>
                     <Input
                         inputMode="search"
@@ -125,7 +128,7 @@ export function SearchModal({ onClose }: Props) {
                     />
                 </div>
                 <List>
-                    {isLoading ? (
+                    {isLoading && services.length === 0 ? (
                         <Section>
                             {[1, 2, 3, 4, 5, 6].map(i => (
                                 <div key={i} className="skeleton-row">
@@ -162,4 +165,6 @@ export function SearchModal({ onClose }: Props) {
             </div>
         </div>
     );
+
+    return createPortal(modalContent, document.body);
 }

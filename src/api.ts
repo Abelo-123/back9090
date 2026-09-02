@@ -115,7 +115,7 @@ const SERVICES_TIMESTAMP_KEY = 'paxyo_services_timestamp';
 const SETTINGS_CACHE_KEY = 'paxyo_settings_cache';
 const SETTINGS_TIMESTAMP_KEY = 'paxyo_settings_timestamp';
 const CACHE_DURATION = 5 * 60 * 1000;
-const SETTINGS_CACHE_DURATION = 15 * 60 * 1000;
+const SETTINGS_CACHE_DURATION = 30 * 1000; // 30 seconds — ensures maintenance mode changes reach users fast
 
 export async function getServices(useCache = true): Promise<Service[]> {
     if (useCache) {
@@ -320,26 +320,11 @@ export interface AppSettings {
     botUsername?: string;
 }
 
-export async function getSettings(useCache = true): Promise<AppSettings> {
-    if (useCache) {
-        const cached = localStorage.getItem(SETTINGS_CACHE_KEY);
-        const timestamp = localStorage.getItem(SETTINGS_TIMESTAMP_KEY);
-        if (cached && timestamp) {
-            const age = Date.now() - parseInt(timestamp);
-            if (age < SETTINGS_CACHE_DURATION) {
-                return JSON.parse(cached);
-            }
-        }
-    }
-
+export async function getSettings(_useCache = false): Promise<AppSettings> {
     try {
         const data = await nodeApiFetch<AppSettings>('/app/settings');
-        localStorage.setItem(SETTINGS_CACHE_KEY, JSON.stringify(data));
-        localStorage.setItem(SETTINGS_TIMESTAMP_KEY, Date.now().toString());
         return data;
     } catch (err) {
-        const cached = localStorage.getItem(SETTINGS_CACHE_KEY);
-        if (cached) return JSON.parse(cached);
         return {
             rateMultiplier: 1,
             discountPercent: 0,

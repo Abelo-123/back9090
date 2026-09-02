@@ -1591,11 +1591,26 @@ mark { background:rgba(124,92,252,0.3); color:var(--tg-theme-text-color,#f0f0f5)
     pointer-events: none;
 } 
 
-.modal-color-item {
-    transition: transform 0.1s ease, background-color 0.15s ease;
-}
-
 .modal-color-item:active {
     transform: scale(0.98);
     opacity: 0.9;
+}
+
+/* Dim TelegramUI dividers */
+:root {
+    --tgui--divider: rgba(255, 255, 255, 0.03) !important;
+}
+
+/* Cyan gradient modal scrollbar */
+.custom-scrollbar::-webkit-scrollbar {
+    width: 4px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, #00d4ff, #7c5cfc);
+    border-radius: 4px;
 }

@@ -1,14 +1,17 @@
 import { useQuery } from '@tanstack/react-query';
 import { getServices } from '../api';
+import { useApp } from '../context/AppContext';
 import type { Service } from '../types';
 
 export function useAllServices() {
+    const { services: appServices } = useApp();
+
     return useQuery<Service[]>({
         queryKey: ['services', 'all'],
         queryFn: async () => {
-            const data = await getServices(true);
+            const data = await getServices(false);
             return data.map((s: any) => ({
-                 id: s.service,
+                 id: s.service || s.id,
                  category: s.category,
                  name: s.name,
                  type: s.type as Service['type'],
@@ -22,6 +25,8 @@ export function useAllServices() {
                  custom_description: s.custom_description,
              }));
         },
-        staleTime: 60 * 1000, // 1 minute
+        placeholderData: (prev) => (prev && prev.length > 0) ? prev : appServices,
+        staleTime: 0,
+        refetchOnMount: 'always',
     });
 }

@@ -1,5 +1,5 @@
 import { useApp } from '../../context/AppContext';
-
+import { BadgeSkeleton } from '../Skeleton/SkeletonLoader';
 import { Avatar, Button } from '@telegram-apps/telegram-ui';
 
 interface Props {
@@ -8,7 +8,7 @@ interface Props {
 }
 
 export function GlobalHeader({ onSearchClick, onNotificationClick }: Props) {
-    const { user, unreadAlerts, setActiveTab } = useApp();
+    const { user, isSyncingBalance, unreadAlerts, setActiveTab } = useApp();
 
     return (
         <div className="global-header">
@@ -24,7 +24,13 @@ export function GlobalHeader({ onSearchClick, onNotificationClick }: Props) {
                         {user?.first_name || 'User'} 🕊
                     </div>
                     <div className="global-header__balance">
-                        {user ? `${Number(user.balance).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ETB` : '0.00 ETB'}
+                        {isSyncingBalance && !user ? (
+                            <BadgeSkeleton style={{ width: '70px', height: '16px' }} />
+                        ) : user ? (
+                            `${Number(user.balance).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ETB`
+                        ) : (
+                            '0.00 ETB'
+                        )}
                         <span 
                             onClick={() => setActiveTab('deposit')} 
                             style={{ marginLeft: 8, color: 'var(--tg-theme-link-color)', cursor: 'pointer', fontSize: '11px', fontWeight: 700 }}

@@ -1,8 +1,22 @@
 import { useQuery } from '@tanstack/react-query';
 import { getServicesByCategory } from '../api';
+import { useApp } from '../context/AppContext';
+import { useMemo } from 'react';
 import type { Service } from '../types';
 
 export function useCategoryServices(category?: string, ids?: number[]) {
+    const { services: appServices } = useApp();
+
+    const derivedServices = useMemo(() => {
+        if (!category) return [];
+        if (category === 'Top Services') {
+            if (!ids || ids.length === 0) return [];
+            const idSet = new Set(ids);
+            return appServices.filter(s => idSet.has(s.id));
+        }
+        return appServices.filter(s => s.category === category);
+    }, [appServices, category, ids]);
+
     return useQuery<Service[]>({
         queryKey: ['services', 'category', category, ids?.join(',')],
         queryFn: async () => {
@@ -28,7 +42,8 @@ export function useCategoryServices(category?: string, ids?: number[]) {
             }));
         },
         enabled: !!category || !!(ids && ids.length > 0),
-        placeholderData: (prev) => prev,
-        staleTime: 0, // Always fetch fresh service list when category/settings change
+        placeholderData: (prev) => (prev && prev.length > 0) ? prev : derivedServices,
+        staleTime: 0,
+        refetchOnMount: 'always',
     });
 }

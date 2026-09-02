@@ -1,8 +1,10 @@
 import React, { useState, useMemo, useDeferredValue, useEffect } from 'react';
-// Removed unused imporfts
+import { createPortal } from 'react-dom';
 import { onBackButtonClick, showBackButton, hideBackButton } from '@telegram-apps/sdk-react';
 import type { SocialPlatform } from '../../types';
 import { useCategories } from '../../hooks/useCategories';
+import { useModalLock } from '../../hooks/useModalLock';
+import { ModalCardSkeleton } from '../Skeleton/SkeletonLoader';
 import { PLATFORM_ICONS } from '../../components/PlatformGrid/PlatformGrid';
 
 interface Props {
@@ -12,6 +14,7 @@ interface Props {
 }
 
 export function CategoryModal({ platform, onSelect, onClose }: Props) {
+    useModalLock();
     const [search, setSearch] = useState('');
     const deferredSearch = useDeferredValue(search);
     const { data: rawCategories = [], isLoading: loading } = useCategories(platform);
@@ -42,12 +45,12 @@ export function CategoryModal({ platform, onSelect, onClose }: Props) {
         return categories.filter(c => c.toLowerCase().includes(q));
     }, [categories, deferredSearch]);
 
-    return (
+    const modalContent = (
         <div style={{
             position: 'fixed',
             top: 0, left: 0, right: 0, bottom: 0,
             backgroundColor: 'rgba(0, 0, 0, 0.65)',
-            zIndex: 9999,
+            zIndex: 99999,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -118,15 +121,10 @@ export function CategoryModal({ platform, onSelect, onClose }: Props) {
                     />
                 </div>
 
-                <div style={{ flex: 1, overflowY: 'auto', padding: '0 8px 16px' }}>
-                    {loading ? (
-                        <div style={{ padding: '16px' }}>
-                            {[1, 2, 3, 4, 5, 6].map(i => (
-                                <div key={i} className="skeleton-row" style={{ margin: '16px 0' }}>
-                                    <div className="skeleton-bar" style={{ width: '65%' }}></div>
-                                    <div className="skeleton-bar" style={{ width: '25%', opacity: 0.6 }}></div>
-                                </div>
-                            ))}
+                <div className="custom-scrollbar" style={{ flex: 1, overflowY: 'auto', padding: '0 8px 16px' }}>
+                    {loading && categories.length === 0 ? (
+                        <div style={{ padding: '8px' }}>
+                            <ModalCardSkeleton />
                         </div>
                     ) : filtered.length === 0 ? (
                         <div style={{ textAlign: 'center', padding: '40px 20px', color: 'rgba(255,255,255,0.5)', fontSize: '14px' }}>
@@ -182,4 +180,6 @@ export function CategoryModal({ platform, onSelect, onClose }: Props) {
             </div>
         </div>
     );
+
+    return createPortal(modalContent, document.body);
 }

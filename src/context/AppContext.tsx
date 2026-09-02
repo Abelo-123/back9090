@@ -36,6 +36,8 @@ interface AppState {
     activeTab: TabId;
     toasts: ToastMessage[];
     isLoading: boolean;
+    isSyncingBalance: boolean;
+    isSyncingServices: boolean;
     unreadAlerts: number;
 }
 
@@ -76,46 +78,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     // Track whether we've logged the user's initData payload to the backend
     const initDataLoggedRef = useRef(false);
 
-    const USER_CACHE_KEY = 'paxyo_user_cache';
-
-    const [user, setUserState] = useState<UserProfile | null>(() => {
-        try {
-            const cachedStr = localStorage.getItem(USER_CACHE_KEY);
-            const cached = cachedStr ? JSON.parse(cachedStr) : null;
-            const tgUser = getInitDataUser();
-
-            if (tgUser) {
-                const displayName = [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ') || 'User';
-                return {
-                    id: tgUser.id,
-                    first_name: tgUser.first_name || (cached?.first_name || 'User'),
-                    last_name: tgUser.last_name || (cached?.last_name || ''),
-                    username: tgUser.username || (cached?.username || ''),
-                    display_name: displayName,
-                    photo_url: tgUser.photo_url || (cached?.photo_url || ''),
-                    balance: cached?.balance !== undefined ? parseFloat(cached.balance) : 0,
-                    referral_code: cached?.referral_code,
-                    referred_by: cached?.referred_by,
-                    refers: cached?.refers,
-                    phone_number: cached?.phone_number,
-                    phone_verified: cached?.phone_verified,
-                };
-            }
-
-            if (cached) return cached;
-        } catch (e) { }
-        return null;
-    });
-
-    const setUser = useCallback((newUser: UserProfile | null | ((prev: UserProfile | null) => UserProfile | null)) => {
-        setUserState(prev => {
-            const updated = typeof newUser === 'function' ? newUser(prev) : newUser;
-            if (updated) {
-                try { localStorage.setItem(USER_CACHE_KEY, JSON.stringify(updated)); } catch (e) {}
-            }
-            return updated;
-        });
-    }, []);
+    const [user, setUser] = useState<UserProfile | null>(null);
     const [services, setServices] = useState<Service[]>([]);
     const [recommendedIds, setRecommendedIds] = useState<number[]>([]);
     const [selectedPlatform, setSelectedPlatform] = useState<SocialPlatform | null>(null);
@@ -127,6 +90,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const [activeTab, setActiveTab] = useState<TabId>('order');
     const [toasts, setToasts] = useState<ToastMessage[]>([]);
     const [isLoading, setIsLoading] = useState(false);
+    const [isSyncingBalance, setIsSyncingBalance] = useState(false);
+    const [isSyncingServices, setIsSyncingServices] = useState(false);
     const [unreadAlerts, setUnreadAlerts] = useState(0);
     const [settings, _setSettings] = useState({
         rateMultiplier: 1,
@@ -141,6 +106,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
     const refreshServices = useCallback(async () => {
         try {
+            setIsSyncingServices(true);
             const data = await api.getServices(false);
             const transformed: Service[] = data.map((s: any) => ({
                 id: s.service || s.id,
@@ -159,6 +125,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
             setServices(transformed);
         } catch (err) {
             console.error('Failed to fetch services:', err);
+        } finally {
+            setIsSyncingServices(false);
         }
     }, []);
 
@@ -212,6 +180,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
         const loadData = async () => {
             let hasCachedServices = false;
             try {
+                // Ensure legacy settings cache key is wiped so no old data ever leaks
+                localStorage.removeItem('paxyo_settings_cache');
+
                 const cachedServices = localStorage.getItem('paxyo_services_cache');
                 if (cachedServices) {
                     const parsed = JSON.parse(cachedServices);
@@ -234,38 +205,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
                         hasCachedServices = true;
                     }
                 }
-                const cachedSettings = localStorage.getItem('paxyo_settings_cache');
-                if (cachedSettings) {
-                    const settingsData = JSON.parse(cachedSettings);
-                    if (settingsData) {
-                        const rawTopIds = settingsData?.topServicesIds;
-                        let topServicesIdsStr = '';
-                        let parsedIds: number[] = [];
-
-                        if (Array.isArray(rawTopIds)) {
-                            parsedIds = (rawTopIds as any[]).map(n => Number(n)).filter(n => !isNaN(n));
-                            topServicesIdsStr = parsedIds.join(', ');
-                        } else if (typeof rawTopIds === 'string' && rawTopIds.trim()) {
-                            topServicesIdsStr = rawTopIds;
-                            parsedIds = rawTopIds
-                                .split(',')
-                                .map(s => parseInt(s.trim(), 10))
-                                .filter(n => !isNaN(n));
-                        }
-
-                        _setSettings({
-                            rateMultiplier: settingsData.rateMultiplier || 1,
-                            discountPercent: settingsData.discountPercent || 0,
-                            holidayName: settingsData.holidayName || '',
-                            maintenanceMode: settingsData.maintenanceMode || false,
-                            userCanOrder: settingsData.userCanOrder !== false,
-                            marqueeText: settingsData.marqueeText || 'Welcome to Paxyo SMM!',
-                            topServicesIds: topServicesIdsStr,
-                            botUsername: settingsData.botUsername || 'paxyo_bot',
-                        });
-                        setRecommendedIds(parsedIds);
-                    }
-                }
             } catch (e) { }
 
             // Only show full screen loading spinner if we don't have cached services
@@ -274,10 +213,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
             }
 
             // 1. Fetch Services & Settings in PARALLEL for instant startup
+            // NOTE: Settings use cache=false to always get fresh data (critical for maintenance mode)
             try {
                 const [servicesRes, settingsRes] = await Promise.allSettled([
                     api.getServices(true),
-                    api.getSettings(true)
+                    api.getSettings(false)
                 ]);
 
                 if (servicesRes.status === 'fulfilled') {
@@ -341,9 +281,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
                 if (initData) {
                     refreshDeposits();
                     refreshOrders();
+                    setIsSyncingBalance(true);
                     api.getBalance(initData).then(res => {
                         if (res.success) setBalance(res.balance);
-                    }).catch(() => { });
+                    }).catch(() => { }).finally(() => {
+                        setIsSyncingBalance(false);
+                    });
                 }
             } catch (err) {
                 console.error('Failed to load user background data:', err);
@@ -353,13 +296,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }, [refreshServices, refreshDeposits, refreshOrders]);
 
     const setBalance = useCallback((balance: number) => {
-        setUser(prev => {
-            if (!prev) return prev;
-            const updated = { ...prev, balance };
-            try { localStorage.setItem(USER_CACHE_KEY, JSON.stringify(updated)); } catch (e) {}
-            return updated;
-        });
-    }, [setUser]);
+        setUser(prev => prev ? { ...prev, balance } : ({
+            id: 0,
+            first_name: 'User',
+            last_name: '',
+            username: 'user',
+            display_name: 'User',
+            photo_url: '',
+            balance
+        } as UserProfile));
+    }, []);
 
     const showToast = useCallback((type: ToastMessage['type'], message: string) => {
         const id = Date.now().toString() + Math.random().toString(36).slice(2);
@@ -598,6 +544,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         activeTab,
         toasts,
         isLoading,
+        isSyncingBalance,
+        isSyncingServices,
         unreadAlerts,
         setUser,
         setActiveTab: handleSetActiveTab,
@@ -620,7 +568,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }), [
         user, isTelegramApp, services, recommendedIds, selectedPlatform,
         selectedCategory, selectedService, orders, deposits, alerts, chatMessages,
-        settings, activeTab, toasts, isLoading, unreadAlerts,
+        settings, activeTab, toasts, isLoading, isSyncingBalance, isSyncingServices, unreadAlerts,
         handleSetActiveTab, handleSetSelectedPlatform, handleSetSelectedService,
         showToast, removeToast, refreshServices, refreshOrders, refreshDeposits, refreshAlerts, setBalance
     ]);

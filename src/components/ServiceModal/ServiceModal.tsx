@@ -1,9 +1,11 @@
 import React, { useState, useMemo, useDeferredValue, useEffect } from 'react';
-// Removed unused imports
+import { createPortal } from 'react-dom';
 import { onBackButtonClick, showBackButton, hideBackButton } from '@telegram-apps/sdk-react';
 import type { Service } from '../../types';
 import { formatETB } from '../../constants';
 import { useCategoryServices } from '../../hooks/useCategoryServices';
+import { useModalLock } from '../../hooks/useModalLock';
+import { ModalCardSkeleton } from '../Skeleton/SkeletonLoader';
 
 interface Props {
     category: string;
@@ -14,15 +16,14 @@ interface Props {
 
 const BATCH_SIZE = 50;
 
-
 export function ServiceModal({ category, recommendedIds, onSelect, onClose }: Props) {
+    useModalLock();
     const [search, setSearch] = useState('');
     const deferredSearch = useDeferredValue(search);
     const [visibleCount, setVisibleCount] = useState(BATCH_SIZE);
 
     const { data: categoryServices = [], isLoading: loading, isError } = useCategoryServices(category, recommendedIds);
 
-    // 2. Native Back Button Flow
     useEffect(() => {
         try {
             showBackButton();
@@ -59,12 +60,12 @@ export function ServiceModal({ category, recommendedIds, onSelect, onClose }: Pr
         }
     };
 
-    return (
+    const modalContent = (
         <div style={{
             position: 'fixed',
             top: 0, left: 0, right: 0, bottom: 0,
             backgroundColor: 'rgba(0, 0, 0, 0.65)',
-            zIndex: 9999,
+            zIndex: 99999,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -135,15 +136,10 @@ export function ServiceModal({ category, recommendedIds, onSelect, onClose }: Pr
                     />
                 </div>
 
-                <div style={{ flex: 1, overflowY: 'auto', padding: '0 8px 16px' }} onScroll={handleScroll}>
-                    {loading ? (
-                        <div style={{ padding: '16px' }}>
-                            {[1, 2, 3, 4, 5].map(i => (
-                                <div key={i} className="skeleton-row" style={{ margin: '16px 0' }}>
-                                    <div className="skeleton-bar" style={{ width: '70%' }}></div>
-                                    <div className="skeleton-bar" style={{ width: '40%', opacity: 0.6 }}></div>
-                                </div>
-                            ))}
+                <div className="custom-scrollbar" style={{ flex: 1, overflowY: 'auto', padding: '0 8px 16px' }} onScroll={handleScroll}>
+                    {loading && categoryServices.length === 0 ? (
+                        <div style={{ padding: '8px' }}>
+                            <ModalCardSkeleton />
                         </div>
                     ) : isError ? (
                         <div style={{ textAlign: 'center', padding: '40px 20px', color: 'rgba(255,255,255,0.5)', fontSize: '14px' }}>
@@ -219,4 +215,6 @@ export function ServiceModal({ category, recommendedIds, onSelect, onClose }: Pr
             </div>
         </div>
     );
+
+    return createPortal(modalContent, document.body);
 }
