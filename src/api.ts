@@ -112,10 +112,7 @@ export async function authenticateTelegram(initData: string): Promise<AuthRespon
 
 const SERVICES_CACHE_KEY = 'paxyo_services_cache';
 const SERVICES_TIMESTAMP_KEY = 'paxyo_services_timestamp';
-const SETTINGS_CACHE_KEY = 'paxyo_settings_cache';
-const SETTINGS_TIMESTAMP_KEY = 'paxyo_settings_timestamp';
 const CACHE_DURATION = 5 * 60 * 1000;
-const SETTINGS_CACHE_DURATION = 30 * 1000; // 30 seconds — ensures maintenance mode changes reach users fast
 
 export async function getServices(useCache = true): Promise<Service[]> {
     if (useCache) {
