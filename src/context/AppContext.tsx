@@ -78,7 +78,28 @@ export function AppProvider({ children }: { children: ReactNode }) {
     // Track whether we've logged the user's initData payload to the backend
     const initDataLoggedRef = useRef(false);
 
-    const [user, setUser] = useState<UserProfile | null>(null);
+    const [user, setUser] = useState<UserProfile | null>(() => {
+        try {
+            const cached = localStorage.getItem('paxyo_user_cache');
+            if (cached) {
+                const parsed = JSON.parse(cached);
+                if (parsed && typeof parsed === 'object' && parsed.first_name) return parsed;
+            }
+        } catch (e) { }
+        const tgUser = getInitDataUser();
+        if (tgUser) {
+            return {
+                id: tgUser.id,
+                first_name: tgUser.first_name,
+                last_name: tgUser.last_name,
+                username: tgUser.username,
+                display_name: [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' '),
+                photo_url: tgUser.photo_url ?? '',
+                balance: 0,
+            } as UserProfile;
+        }
+        return null;
+    });
     const [services, setServices] = useState<Service[]>([]);
     const [recommendedIds, setRecommendedIds] = useState<number[]>([]);
     const [selectedPlatform, setSelectedPlatform] = useState<SocialPlatform | null>(null);
@@ -90,7 +111,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const [activeTab, setActiveTab] = useState<TabId>('order');
     const [toasts, setToasts] = useState<ToastMessage[]>([]);
     const [isLoading, setIsLoading] = useState(false);
-    const [isSyncingBalance, setIsSyncingBalance] = useState(false);
+    const [isSyncingBalance, setIsSyncingBalance] = useState(true);
     const [isSyncingServices, setIsSyncingServices] = useState(false);
     const [unreadAlerts, setUnreadAlerts] = useState(0);
     const [settings, _setSettings] = useState({
@@ -287,24 +308,33 @@ export function AppProvider({ children }: { children: ReactNode }) {
                     }).catch(() => { }).finally(() => {
                         setIsSyncingBalance(false);
                     });
+                } else {
+                    setIsSyncingBalance(false);
                 }
             } catch (err) {
                 console.error('Failed to load user background data:', err);
+                setIsSyncingBalance(false);
             }
         };
         loadData();
     }, [refreshServices, refreshDeposits, refreshOrders]);
 
     const setBalance = useCallback((balance: number) => {
-        setUser(prev => prev ? { ...prev, balance } : ({
-            id: 0,
-            first_name: 'User',
-            last_name: '',
-            username: 'user',
-            display_name: 'User',
-            photo_url: '',
-            balance
-        } as UserProfile));
+        setUser(prev => {
+            const updated = prev ? { ...prev, balance } : ({
+                id: 0,
+                first_name: 'User',
+                last_name: '',
+                username: 'user',
+                display_name: 'User',
+                photo_url: '',
+                balance
+            } as UserProfile);
+            try {
+                localStorage.setItem('paxyo_user_cache', JSON.stringify(updated));
+            } catch (e) { }
+            return updated;
+        });
     }, []);
 
     const showToast = useCallback((type: ToastMessage['type'], message: string) => {
@@ -340,7 +370,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
                     api.authenticateTelegram(initData).then((authResponse) => {
                         if (authResponse.success && authResponse.user) {
-                            setUser({
+                            const uProfile: UserProfile = {
                                 id: authResponse.user.id,
                                 first_name: authResponse.user.first_name,
                                 last_name: authResponse.user.last_name,
@@ -353,10 +383,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
                                 refers: authResponse.user.refers,
                                 phone_number: authResponse.user.phone_number,
                                 phone_verified: authResponse.user.phone_verified,
-                            });
+                            };
+                            setUser(uProfile);
+                            try {
+                                localStorage.setItem('paxyo_user_cache', JSON.stringify(uProfile));
+                            } catch (e) { }
                         }
                     }).catch(() => {
-                        setUser({
+                        const fallbackUser: UserProfile = {
                             id: tgUser.id,
                             first_name: tgUser.first_name,
                             last_name: tgUser.last_name,
@@ -364,10 +398,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
                             display_name: [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' '),
                             photo_url: tgUser.photo_url ?? '',
                             balance: 0,
-                        });
+                        };
+                        setUser(fallbackUser);
                     });
+                } else {
+                    setIsSyncingBalance(false);
                 }
-            } catch (e) { }
+            } catch (e) {
+                setIsSyncingBalance(false);
+            }
         };
         loadUser();
     }, []);

@@ -1,5 +1,5 @@
 import { useApp } from '../../context/AppContext';
-import { BadgeSkeleton } from '../Skeleton/SkeletonLoader';
+import { BadgeSkeleton, TextSkeleton } from '../Skeleton/SkeletonLoader';
 import { Avatar, Button } from '@telegram-apps/telegram-ui';
 
 interface Props {
@@ -21,10 +21,10 @@ export function GlobalHeader({ onSearchClick, onNotificationClick }: Props) {
                 />
                 <div className="global-header__info">
                     <div className="global-header__name">
-                        {user?.first_name || 'User'} 🕊
+                        {user?.first_name ? `${user.first_name} 🕊` : <TextSkeleton width="80px" />}
                     </div>
                     <div className="global-header__balance">
-                        {isSyncingBalance && !user ? (
+                        {isSyncingBalance ? (
                             <BadgeSkeleton style={{ width: '70px', height: '16px' }} />
                         ) : user ? (
                             `${Number(user.balance).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ETB`
