@@ -22,29 +22,9 @@ if ($route === '/app/log-init-data') {
 // Route: /app/settings (GET)
 if ($route === '/app/settings') {
     try {
-        $stmt = $pdo->prepare("SELECT setting_key, setting_value, bot_id FROM settings WHERE (bot_id LIKE '%8958935808%' OR bot_id = '' OR bot_id IS NULL) ORDER BY (CASE WHEN bot_id LIKE '%8958935808%' THEN 1 ELSE 2 END)");
+        $stmt = $pdo->prepare("SELECT setting_key, setting_value FROM settings ORDER BY setting_key");
         $stmt->execute();
         $rows = $stmt->fetchAll();
-        
-        if (empty($rows)) {
-            // Auto-seed for this bot by copying primary bot settings
-            try {
-                $copyStmt = $pdo->prepare("
-                    INSERT INTO settings (setting_key, bot_id, setting_value)
-                    SELECT setting_key, :new_bot_id, setting_value 
-                    FROM settings 
-                    WHERE bot_id = :primary_bot_id
-                ");
-                $copyStmt->execute([
-                    'new_bot_id' => $botId,
-                    'primary_bot_id' => $primaryBotId
-                ]);
-                
-                // Re-fetch
-                $stmt->execute(['bot_id' => $botId]);
-                $rows = $stmt->fetchAll();
-            } catch (Exception $e) {}
-        }
         
         $settings = [
             'rateMultiplier' => 400.0,
@@ -183,9 +163,9 @@ if ($route === '/app/auth') {
     
     try {
         // Look up user
-        error_log("[DEBUG Auth] Executing DB lookup for tg_id={$tgId} AND bot_id={$botId}");
-        $stmt = $pdo->prepare('SELECT * FROM auth WHERE tg_id = :tg_id AND bot_id = :bot_id');
-        $stmt->execute(['tg_id' => $tgId, 'bot_id' => $botId]);
+        error_log("[DEBUG Auth] Executing DB lookup for tg_id={$tgId}");
+        $stmt = $pdo->prepare('SELECT * FROM auth WHERE tg_id = :tg_id');
+        $stmt->execute(['tg_id' => $tgId]);
         $user = $stmt->fetch();
         
         if (!$user) {
@@ -197,12 +177,11 @@ if ($route === '/app/auth') {
             
             error_log("[DEBUG Auth] Inserting new user into auth table with referral code: {$newRefCode}");
             $stmt = $pdo->prepare("
-                INSERT INTO auth (tg_id, bot_id, username, first_name, last_name, photo_url, balance, auth_provider, last_login, referral_code) 
-                VALUES (:tg_id, :bot_id, :username, :first_name, :last_name, :photo_url, 0.00, 'telegram', NOW(), :referral_code)
+                INSERT INTO auth (tg_id, username, first_name, last_name, photo_url, balance, auth_provider, last_login, referral_code) 
+                VALUES (:tg_id, :username, :first_name, :last_name, :photo_url, 0.00, 'telegram', NOW(), :referral_code)
             ");
             $stmt->execute([
                 'tg_id'         => $tgId,
-                'bot_id'        => $botId,
                 'username'      => $username,
                 'first_name'    => $firstName,
                 'last_name'     => $lastName,
@@ -220,8 +199,8 @@ if ($route === '/app/auth') {
             }
             
             // Fetch newly created user
-            $stmt = $pdo->prepare('SELECT * FROM auth WHERE tg_id = :tg_id AND bot_id = :bot_id');
-            $stmt->execute(['tg_id' => $tgId, 'bot_id' => $botId]);
+            $stmt = $pdo->prepare('SELECT * FROM auth WHERE tg_id = :tg_id');
+            $stmt->execute(['tg_id' => $tgId]);
             $user = $stmt->fetch();
         } else {
             error_log("[DEBUG Auth] User already exists in DB. Last login was: " . ($user['last_login'] ?? 'unknown'));
@@ -232,28 +211,29 @@ if ($route === '/app/auth') {
                 $idSuffix = substr($tgId, -3);
                 $refCode = "REF{$randomHex}{$idSuffix}";
                 
-                $stmt = $pdo->prepare('UPDATE auth SET referral_code = :ref_code WHERE tg_id = :tg_id AND bot_id = :bot_id');
-                $stmt->execute(['ref_code' => $refCode, 'tg_id' => $tgId, 'bot_id' => $botId]);
+                $stmt = $pdo->prepare('UPDATE auth SET referral_code = :ref_code WHERE tg_id = :tg_id');
+                $stmt->execute(['ref_code' => $refCode, 'tg_id' => $tgId]);
             }
             
             // Update last login details
             $stmt = $pdo->prepare('
                 UPDATE auth 
                 SET username = :username, first_name = :first_name, last_name = :last_name, photo_url = :photo_url, last_login = NOW() 
-                WHERE tg_id = :tg_id AND bot_id = :bot_id
+                WHERE tg_id = :tg_id
             ');
             $stmt->execute([
                 'username'   => $username,
                 'first_name' => $firstName,
                 'last_name'  => $lastName,
                 'photo_url'  => $photoUrl,
-                'tg_id'      => $tgId,
-                'bot_id'     => $botId
+                'tg_id'      => $tgId
             ]);
             
             // Re-fetch updated user
-            $stmt = $pdo->prepare('SELECT * FROM auth WHERE tg_id = :tg_id AND bot_id = :bot_id');
-            $stmt->execute(['tg_id' => $tgId, 'bot_id' => $botId]);
+            $stmt = $pdo->prepare('SELECT * FROM auth WHERE tg_id = :tg_id');
+            $stmt->execute(['tg_id' => $tgId]);
+            $user = $stmt->fetch();
+        }
             $user = $stmt->fetch();
         }
         
@@ -313,7 +293,7 @@ if ($route === '/app/auth') {
             'user' => [
                 'id'             => $user['tg_id'],
                 'tg_id'          => $user['tg_id'],
-                'bot_id'         => $user['bot_id'],
+                'bot_id'         => isset($user['bot_id']) ? $user['bot_id'] : $botId,
                 'username'       => !empty($user['username']) ? $user['username'] : $username,
                 'first_name'     => !empty($user['first_name']) ? $user['first_name'] : $firstName,
                 'last_name'      => !empty($user['last_name']) ? $user['last_name'] : $lastName,

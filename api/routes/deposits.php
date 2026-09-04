@@ -101,8 +101,8 @@ if ($route === '/balance') {
     }
     
     try {
-        $stmt = $pdo->prepare('SELECT balance FROM auth WHERE tg_id = :tg_id AND bot_id = :bot_id');
-        $stmt->execute(['tg_id' => $tgId, 'bot_id' => getCurrentBotId()]);
+        $stmt = $pdo->prepare('SELECT balance FROM auth WHERE tg_id = :tg_id');
+        $stmt->execute(['tg_id' => $tgId]);
         $row = $stmt->fetch();
         $balance = $row ? (float)$row['balance'] : 0.0;
         
@@ -179,16 +179,16 @@ if ($route === '/deposit') {
         }
         
         // Find or create user
-        $stmt = $pdo->prepare('SELECT * FROM auth WHERE tg_id = :tg_id AND bot_id = :bot_id');
-        $stmt->execute(['tg_id' => $tgId, 'bot_id' => getCurrentBotId()]);
+        $stmt = $pdo->prepare('SELECT * FROM auth WHERE tg_id = :tg_id');
+        $stmt->execute(['tg_id' => $tgId]);
         $user = $stmt->fetch();
         
         if (!$user) {
-            $stmt = $pdo->prepare("INSERT INTO auth (tg_id, bot_id, balance, auth_provider, last_login) VALUES (:tg_id, :bot_id, 0.00, 'telegram', NOW())");
-            $stmt->execute(['tg_id' => $tgId, 'bot_id' => getCurrentBotId()]);
+            $stmt = $pdo->prepare("INSERT INTO auth (tg_id, balance, auth_provider, last_login) VALUES (:tg_id, 0.00, 'telegram', NOW())");
+            $stmt->execute(['tg_id' => $tgId]);
             
-            $stmt = $pdo->prepare('SELECT * FROM auth WHERE tg_id = :tg_id AND bot_id = :bot_id');
-            $stmt->execute(['tg_id' => $tgId, 'bot_id' => getCurrentBotId()]);
+            $stmt = $pdo->prepare('SELECT * FROM auth WHERE tg_id = :tg_id');
+            $stmt->execute(['tg_id' => $tgId]);
             $user = $stmt->fetch();
         }
         
@@ -296,8 +296,8 @@ if ($route === '/complete-deposit') {
         $_SESSION['bot_id'] = $deposit['bot_id'];
         
         if ($deposit['status'] === 'success') {
-            $stmt = $pdo->prepare('SELECT balance FROM auth WHERE tg_id = :tg_id AND bot_id = :bot_id');
-            $stmt->execute(['tg_id' => $deposit['user_id'], 'bot_id' => $deposit['bot_id']]);
+            $stmt = $pdo->prepare('SELECT balance FROM auth WHERE tg_id = :tg_id');
+            $stmt->execute(['tg_id' => $deposit['user_id']]);
             $u = $stmt->fetch();
             echo json_encode([
                 'success'           => true,
@@ -328,8 +328,8 @@ if ($route === '/complete-deposit') {
             
             if ($deposit['status'] === 'success') {
                 $pdo->rollBack();
-                $stmt = $pdo->prepare('SELECT balance FROM auth WHERE tg_id = :tg_id AND bot_id = :bot_id');
-                $stmt->execute(['tg_id' => $deposit['user_id'], 'bot_id' => $deposit['bot_id']]);
+                $stmt = $pdo->prepare('SELECT balance FROM auth WHERE tg_id = :tg_id');
+                $stmt->execute(['tg_id' => $deposit['user_id']]);
                 $u = $stmt->fetch();
                 echo json_encode([
                     'success'           => true,
@@ -367,8 +367,8 @@ if ($route === '/complete-deposit') {
                 
                 // Trigger Async Notification
                 try {
-                    $stmt = $pdo->prepare('SELECT first_name FROM auth WHERE tg_id = :tg_id AND bot_id = :bot_id');
-                    $stmt->execute(['tg_id' => (string)$deposit['user_id'], 'bot_id' => $deposit['bot_id']]);
+                    $stmt = $pdo->prepare('SELECT first_name FROM auth WHERE tg_id = :tg_id');
+                    $stmt->execute(['tg_id' => (string)$deposit['user_id']]);
                     $row = $stmt->fetch();
                     $firstName = $row ? $row['first_name'] : 'User';
                     notifyDeposit((string)$deposit['user_id'], $verifiedAmount, $firstName);
@@ -432,8 +432,8 @@ if ($route === '/verify-deposit') {
         $_SESSION['bot_id'] = $depositCheck['bot_id'];
         
         if ($depositCheck['status'] === 'success') {
-            $stmt = $pdo->prepare('SELECT balance FROM auth WHERE tg_id = :tg_id AND bot_id = :bot_id');
-            $stmt->execute(['tg_id' => $depositCheck['user_id'], 'bot_id' => $depositCheck['bot_id']]);
+            $stmt = $pdo->prepare('SELECT balance FROM auth WHERE tg_id = :tg_id');
+            $stmt->execute(['tg_id' => $depositCheck['user_id']]);
             $u = $stmt->fetch();
             echo json_encode([
                 'success'           => true,
@@ -498,8 +498,8 @@ if ($route === '/verify-deposit') {
                 $pdo->rollBack();
                 $targetUserId = $deposit ? $deposit['user_id'] : $depositCheck['user_id'];
                 $targetBotId = $deposit ? $deposit['bot_id'] : $depositCheck['bot_id'];
-                $stmt = $pdo->prepare('SELECT balance FROM auth WHERE tg_id = :tg_id AND bot_id = :bot_id');
-                $stmt->execute(['tg_id' => $targetUserId, 'bot_id' => $targetBotId]);
+                $stmt = $pdo->prepare('SELECT balance FROM auth WHERE tg_id = :tg_id');
+                $stmt->execute(['tg_id' => $targetUserId]);
                 $u = $stmt->fetch();
                 echo json_encode([
                     'success'           => true,
@@ -536,8 +536,8 @@ if ($route === '/verify-deposit') {
             
             // Notify deposit
             try {
-                $stmt = $pdo->prepare('SELECT first_name FROM auth WHERE tg_id = :tg_id AND bot_id = :bot_id');
-                $stmt->execute(['tg_id' => (string)$deposit['user_id'], 'bot_id' => $deposit['bot_id']]);
+                $stmt = $pdo->prepare('SELECT first_name FROM auth WHERE tg_id = :tg_id');
+                $stmt->execute(['tg_id' => (string)$deposit['user_id']]);
                 $row = $stmt->fetch();
                 $firstName = $row ? $row['first_name'] : 'User';
                 notifyDeposit((string)$deposit['user_id'], $verifiedAmount, $firstName);
@@ -653,8 +653,8 @@ if ($route === '/chapa-callback') {
                 
                 // Notify admin bot
                 try {
-                    $stmt = $pdo->prepare('SELECT first_name FROM auth WHERE tg_id = :tg_id AND bot_id = :bot_id');
-                    $stmt->execute(['tg_id' => (string)$deposit['user_id'], 'bot_id' => $currentBotId]);
+                    $stmt = $pdo->prepare('SELECT first_name FROM auth WHERE tg_id = :tg_id');
+                    $stmt->execute(['tg_id' => (string)$deposit['user_id']]);
                     $row = $stmt->fetch();
                     $firstName = $row ? $row['first_name'] : 'User';
                     notifyDeposit((string)$deposit['user_id'], $verifiedAmount, $firstName);
