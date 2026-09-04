@@ -44,6 +44,13 @@ if (!$route) {
 // Clean trailing slashes
 $route = '/' . trim($route, '/');
 
+// Strip /api prefix if present (e.g. Render /api/list proxies)
+if (strpos($route, '/api/') === 0) {
+    $route = substr($route, 4); // strip '/api'
+} elseif ($route === '/api') {
+    $route = '/';
+}
+
 // Parse JSON request body
 $rawInput = file_get_contents('php://input');
 $requestData = json_decode($rawInput, true) ?: [];
