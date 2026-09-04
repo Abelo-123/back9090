@@ -23,9 +23,9 @@ function processTransaction($tgId, $type, $amount, $description, $pdo, $refType 
         $botId = getCurrentBotId();
     }
 
-    // 0. Ensure user record exists in auth table for (tg_id, bot_id)
-    $stmt = $pdo->prepare('SELECT balance FROM auth WHERE tg_id = :tg_id AND bot_id = :bot_id');
-    $stmt->execute(['tg_id' => $tgId, 'bot_id' => $botId]);
+    // 0. Ensure user record exists in auth table for tg_id
+    $stmt = $pdo->prepare('SELECT balance FROM auth WHERE tg_id = :tg_id');
+    $stmt->execute(['tg_id' => $tgId]);
     $user = $stmt->fetch();
 
     if (!$user) {
@@ -34,23 +34,22 @@ function processTransaction($tgId, $type, $amount, $description, $pdo, $refType 
         $newRefCode = "REF{$randomHex}{$idSuffix}";
         
         $stmt = $pdo->prepare("
-            INSERT INTO auth (tg_id, bot_id, username, first_name, last_name, balance, auth_provider, last_login, referral_code) 
-            VALUES (:tg_id, :bot_id, 'user', 'User', '', 0.00, 'telegram', NOW(), :referral_code)
+            INSERT INTO auth (tg_id, username, first_name, last_name, balance, auth_provider, last_login, referral_code) 
+            VALUES (:tg_id, 'user', 'User', '', 0.00, 'telegram', NOW(), :referral_code)
         ");
         $stmt->execute([
             'tg_id'         => $tgId,
-            'bot_id'        => $botId,
             'referral_code' => $newRefCode
         ]);
     }
     
     // 1. Update User Balance
-    $stmt = $pdo->prepare('UPDATE auth SET balance = balance + :amount WHERE tg_id = :tg_id AND bot_id = :bot_id');
-    $stmt->execute(['amount' => $amount, 'tg_id' => $tgId, 'bot_id' => $botId]);
+    $stmt = $pdo->prepare('UPDATE auth SET balance = balance + :amount WHERE tg_id = :tg_id');
+    $stmt->execute(['amount' => $amount, 'tg_id' => $tgId]);
 
     // 2. Fetch New Balance
-    $stmt = $pdo->prepare('SELECT balance FROM auth WHERE tg_id = :tg_id AND bot_id = :bot_id');
-    $stmt->execute(['tg_id' => $tgId, 'bot_id' => $botId]);
+    $stmt = $pdo->prepare('SELECT balance FROM auth WHERE tg_id = :tg_id');
+    $stmt->execute(['tg_id' => $tgId]);
     $user = $stmt->fetch();
     if (!$user) {
         throw new Exception("User not found after balance update: {$tgId}");
@@ -76,8 +75,8 @@ function processTransaction($tgId, $type, $amount, $description, $pdo, $refType 
     // 4. Handle Referral Commissions (25% on first deposit, 7% on subsequent deposits)
     if ($type === 'deposit' && $amount > 0) {
         try {
-            $stmt = $pdo->prepare('SELECT referred_by FROM auth WHERE tg_id = :tg_id AND bot_id = :bot_id');
-            $stmt->execute(['tg_id' => $tgId, 'bot_id' => $botId]);
+            $stmt = $pdo->prepare('SELECT referred_by FROM auth WHERE tg_id = :tg_id');
+            $stmt->execute(['tg_id' => $tgId]);
             $uRow = $stmt->fetch();
             
             if ($uRow && !empty($uRow['referred_by'])) {
@@ -86,15 +85,15 @@ function processTransaction($tgId, $type, $amount, $description, $pdo, $refType 
                 // Determine if this is the first successful deposit
                 $isFirstDeposit = true;
                 if ($refType === 'deposit' && !empty($refId)) {
-                    $stmt = $pdo->prepare("SELECT COUNT(*) as cnt FROM deposits WHERE user_id = :user_id AND bot_id = :bot_id AND status = 'success' AND id != :current_deposit_id");
-                    $stmt->execute(['user_id' => $tgId, 'bot_id' => $botId, 'current_deposit_id' => $refId]);
+                    $stmt = $pdo->prepare("SELECT COUNT(*) as cnt FROM deposits WHERE user_id = :user_id AND status = 'success' AND id != :current_deposit_id");
+                    $stmt->execute(['user_id' => $tgId, 'current_deposit_id' => $refId]);
                     $depRow = $stmt->fetch();
                     $otherSuccessfulCount = $depRow ? (int)$depRow['cnt'] : 0;
                     $isFirstDeposit = ($otherSuccessfulCount === 0);
                 } else {
                     // Fallback using transactions count
-                    $stmt = $pdo->prepare("SELECT COUNT(*) as cnt FROM transactions WHERE user_id = :user_id AND bot_id = :bot_id AND type = 'deposit'");
-                    $stmt->execute(['user_id' => $tgId, 'bot_id' => $botId]);
+                    $stmt = $pdo->prepare("SELECT COUNT(*) as cnt FROM transactions WHERE user_id = :user_id AND type = 'deposit'");
+                    $stmt->execute(['user_id' => $tgId]);
                     $txRow = $stmt->fetch();
                     $txCount = $txRow ? (int)$txRow['cnt'] : 0;
                     $isFirstDeposit = ($txCount <= 1);
@@ -105,12 +104,12 @@ function processTransaction($tgId, $type, $amount, $description, $pdo, $refType 
                     $bonusAmount = $amount * 0.20;
                     
                     // Update user balance
-                    $stmt = $pdo->prepare('UPDATE auth SET balance = balance + :bonus WHERE tg_id = :tg_id AND bot_id = :bot_id');
-                    $stmt->execute(['bonus' => $bonusAmount, 'tg_id' => $tgId, 'bot_id' => $botId]);
+                    $stmt = $pdo->prepare('UPDATE auth SET balance = balance + :bonus WHERE tg_id = :tg_id');
+                    $stmt->execute(['bonus' => $bonusAmount, 'tg_id' => $tgId]);
                     
                     // Fetch fresh balance
-                    $stmt = $pdo->prepare('SELECT balance FROM auth WHERE tg_id = :tg_id AND bot_id = :bot_id');
-                    $stmt->execute(['tg_id' => $tgId, 'bot_id' => $botId]);
+                    $stmt = $pdo->prepare('SELECT balance FROM auth WHERE tg_id = :tg_id');
+                    $stmt->execute(['tg_id' => $tgId]);
                     $depFreshRow = $stmt->fetch();
                     $depNewBal = $depFreshRow ? (float)$depFreshRow['balance'] : $newBalance + $bonusAmount;
                     
@@ -153,23 +152,23 @@ function processTransaction($tgId, $type, $amount, $description, $pdo, $refType 
                 $percentageText = '7%';
 
                 // Ensure referrer auth row exists
-                $stmt = $pdo->prepare('SELECT balance FROM auth WHERE tg_id = :tg_id AND bot_id = :bot_id');
-                $stmt->execute(['tg_id' => $referrerId, 'bot_id' => $botId]);
+                $stmt = $pdo->prepare('SELECT balance FROM auth WHERE tg_id = :tg_id');
+                $stmt->execute(['tg_id' => $referrerId]);
                 if (!$stmt->fetch()) {
                     $rRandomHex = strtoupper(bin2hex(random_bytes(3)));
                     $rIdSuffix = substr((string)$referrerId, -3);
                     $rRefCode = "REF{$rRandomHex}{$rIdSuffix}";
-                    $stmt = $pdo->prepare("INSERT INTO auth (tg_id, bot_id, username, first_name, last_name, balance, auth_provider, last_login, referral_code) VALUES (:tg_id, :bot_id, 'referrer', 'Referrer', '', 0.00, 'telegram', NOW(), :referral_code)");
-                    $stmt->execute(['tg_id' => $referrerId, 'bot_id' => $botId, 'referral_code' => $rRefCode]);
+                    $stmt = $pdo->prepare("INSERT INTO auth (tg_id, username, first_name, last_name, balance, auth_provider, last_login, referral_code) VALUES (:tg_id, 'referrer', 'Referrer', '', 0.00, 'telegram', NOW(), :referral_code)");
+                    $stmt->execute(['tg_id' => $referrerId, 'referral_code' => $rRefCode]);
                 }
 
                 // Update referrer balance
-                $stmt = $pdo->prepare('UPDATE auth SET balance = balance + :commission WHERE tg_id = :tg_id AND bot_id = :bot_id');
-                $stmt->execute(['commission' => $commission, 'tg_id' => $referrerId, 'bot_id' => $botId]);
+                $stmt = $pdo->prepare('UPDATE auth SET balance = balance + :commission WHERE tg_id = :tg_id');
+                $stmt->execute(['commission' => $commission, 'tg_id' => $referrerId]);
 
                 // Fetch referrer new balance
-                $stmt = $pdo->prepare('SELECT balance FROM auth WHERE tg_id = :tg_id AND bot_id = :bot_id');
-                $stmt->execute(['tg_id' => $referrerId, 'bot_id' => $botId]);
+                $stmt = $pdo->prepare('SELECT balance FROM auth WHERE tg_id = :tg_id');
+                $stmt->execute(['tg_id' => $referrerId]);
                 $rRow = $stmt->fetch();
                 $refNewBal = $rRow ? (float)$rRow['balance'] : 0.0;
 
