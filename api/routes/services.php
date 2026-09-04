@@ -110,10 +110,10 @@ if ($route === '/categories') {
             }
         } catch (Exception $e) {}
 
-        // Fetch Top Services IDs from settings (filtered by bot_id LIKE 8958935808)
+        // Fetch Top Services IDs from settings
         $topServicesIdsStr = '';
         try {
-            $stmt = $pdo->prepare("SELECT setting_value FROM settings WHERE setting_key = 'top_services_ids' AND setting_value IS NOT NULL AND setting_value != '' AND (bot_id LIKE '%8958935808%' OR bot_id = '' OR bot_id IS NULL) ORDER BY (CASE WHEN bot_id LIKE '%8958935808%' THEN 1 ELSE 2 END) LIMIT 1");
+            $stmt = $pdo->prepare("SELECT setting_value FROM settings WHERE setting_key = 'top_services_ids' AND setting_value IS NOT NULL AND setting_value != '' ORDER BY setting_key LIMIT 1");
             $stmt->execute();
             $row = $stmt->fetch();
             if ($row && !empty($row['setting_value'])) {
@@ -240,7 +240,7 @@ if ($route === '/services') {
         // 1. Get database configs
         $rateMultiplier = 400.0;
         try {
-            $stmt = $pdo->prepare("SELECT setting_value FROM settings WHERE setting_key = 'rate_multiplier' AND setting_value IS NOT NULL AND setting_value != '' AND (bot_id LIKE '%8958935808%' OR bot_id = '' OR bot_id IS NULL) ORDER BY (CASE WHEN bot_id LIKE '%8958935808%' THEN 1 ELSE 2 END) LIMIT 1");
+            $stmt = $pdo->prepare("SELECT setting_value FROM settings WHERE setting_key = 'rate_multiplier' AND setting_value IS NOT NULL AND setting_value != '' ORDER BY setting_key LIMIT 1");
             $stmt->execute();
             $row = $stmt->fetch();
             if ($row) $rateMultiplier = (float)$row['setting_value'] ?: 400.0;
@@ -266,10 +266,10 @@ if ($route === '/services') {
             }
         } catch (Exception $e) {}
 
-        // Fetch Top Services IDs from settings (filtered by bot_id LIKE 8958935808)
+        // Fetch Top Services IDs from settings
         $topServicesIdsStr = '';
         try {
-            $stmt = $pdo->prepare("SELECT setting_value FROM settings WHERE setting_key = 'top_services_ids' AND setting_value IS NOT NULL AND setting_value != '' AND (bot_id LIKE '%8958935808%' OR bot_id = '' OR bot_id IS NULL) ORDER BY (CASE WHEN bot_id LIKE '%8958935808%' THEN 1 ELSE 2 END) LIMIT 1");
+            $stmt = $pdo->prepare("SELECT setting_value FROM settings WHERE setting_key = 'top_services_ids' AND setting_value IS NOT NULL AND setting_value != '' ORDER BY setting_key LIMIT 1");
             $stmt->execute();
             $row = $stmt->fetch();
             if ($row && !empty($row['setting_value'])) {
@@ -356,7 +356,7 @@ if ($route === '/services') {
         if ($reqCategory === 'Top Services') {
             $topServicesIdsStr = '';
             try {
-                $stmt = $pdo->prepare("SELECT setting_value FROM settings WHERE setting_key = 'top_services_ids' AND setting_value IS NOT NULL AND setting_value != '' AND (bot_id LIKE '%8958935808%' OR bot_id = '' OR bot_id IS NULL) ORDER BY (CASE WHEN bot_id LIKE '%8958935808%' THEN 1 ELSE 2 END) LIMIT 1");
+                $stmt = $pdo->prepare("SELECT setting_value FROM settings WHERE setting_key = 'top_services_ids' AND setting_value IS NOT NULL AND setting_value != '' ORDER BY setting_key LIMIT 1");
                 $stmt->execute();
                 $row = $stmt->fetch();
                 if ($row && !empty($row['setting_value'])) {
@@ -429,7 +429,7 @@ if ($route === '/services/top') {
         // Get multiplier
         $rateMultiplier = 400.0;
         try {
-            $stmt = $pdo->prepare("SELECT setting_value FROM settings WHERE setting_key = 'rate_multiplier' AND setting_value IS NOT NULL AND setting_value != '' AND (bot_id LIKE '%8958935808%' OR bot_id = '' OR bot_id IS NULL) ORDER BY (CASE WHEN bot_id LIKE '%8958935808%' THEN 1 ELSE 2 END) LIMIT 1");
+            $stmt = $pdo->prepare("SELECT setting_value FROM settings WHERE setting_key = 'rate_multiplier' AND setting_value IS NOT NULL AND setting_value != '' ORDER BY setting_key LIMIT 1");
             $stmt->execute();
             $row = $stmt->fetch();
             if ($row) $rateMultiplier = (float)$row['setting_value'] ?: 400.0;
