@@ -170,6 +170,20 @@ if ($route === '/health' || $route === '/api/health') {
         'hash_match'         => $match,
         'query_string_raw'   => $_SERVER['QUERY_STRING'] ?? '',
     ]);
+} elseif ($route === '/debug/orders-status') {
+    try {
+        $stmt = $pdo->prepare("
+            SELECT id, api_order_id, charge, quantity, status 
+            FROM orders 
+            WHERE user_id = '5928771903' AND status IN ('pending', 'in_progress', 'processing')
+        ");
+        $stmt->execute();
+        $orders = $stmt->fetchAll();
+        echo json_encode(['success' => true, 'count' => count($orders), 'orders' => $orders]);
+    } catch (Exception $e) {
+        http_response_code(500);
+        echo json_encode(['error' => $e->getMessage(), 'trace' => $e->getTraceAsString()]);
+    }
 } else {
     http_response_code(404);
     echo json_encode(['error' => 'Endpoint not found', 'route' => $route]);
