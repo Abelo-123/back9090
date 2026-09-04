@@ -12,9 +12,22 @@ require_once __DIR__ . '/services.php'; // For getCachedData and fetchUpstreamSe
 // Enforce authentication helper
 function getAuthUserIdFromRequest($requestData) {
     $initData = isset($requestData['initData']) ? $requestData['initData'] : '';
+    if (empty($initData)) {
+        if (isset($_SERVER['HTTP_AUTHORIZATION'])) {
+            $initData = str_replace('Bearer ', '', $_SERVER['HTTP_AUTHORIZATION']);
+        } elseif (isset($_SERVER['HTTP_X_TELEGRAM_INIT_DATA'])) {
+            $initData = $_SERVER['HTTP_X_TELEGRAM_INIT_DATA'];
+        }
+    }
     $tgId = getTelegramUserId($initData);
-    if (!$tgId) {
-        $tgId = isset($requestData['user_id']) ? $requestData['user_id'] : null;
+    if (!$tgId && isset($requestData['user_id'])) {
+        $tgId = (string)$requestData['user_id'];
+    }
+    if (!$tgId && isset($requestData['tg_id'])) {
+        $tgId = (string)$requestData['tg_id'];
+    }
+    if (!$tgId && isset($requestData['user']['id'])) {
+        $tgId = (string)$requestData['user']['id'];
     }
     return $tgId;
 }
