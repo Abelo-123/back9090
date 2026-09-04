@@ -55,7 +55,21 @@ function getCurrentBotId($requestBotId = null) {
 function getTelegramUser($initData) {
     global $botTokens, $botToken, $primaryBotId;
     
-    if (empty($initData) || !is_string($initData)) {
+    if (empty($initData)) {
+        return null;
+    }
+
+    if (is_array($initData)) {
+        if (isset($initData['user']) && is_array($initData['user'])) {
+            return $initData['user'];
+        }
+        if (isset($initData['id'])) {
+            return $initData;
+        }
+        return null;
+    }
+
+    if (!is_string($initData)) {
         return null;
     }
 
@@ -66,6 +80,10 @@ function getTelegramUser($initData) {
         $signature = isset($params['signature']) ? $params['signature']        : null; // saved BEFORE unset
         $userStr   = isset($params['user'])      ? $params['user']             : null;
         $userData  = $userStr                    ? json_decode($userStr, true) : null;
+
+        if (!$userData && $userStr) {
+            $userData = json_decode(urldecode($userStr), true);
+        }
 
         if (!$hash) {
             // Local dev fallback
@@ -83,24 +101,30 @@ function getTelegramUser($initData) {
 
         // Verify signature against all configured bot tokens
         $isValid = false;
-        foreach ($botTokens as $botId => $token) {
-            $secret = hash_hmac('sha256', trim($token), 'WebAppData', true);
+        if (!empty($botTokens) && is_array($botTokens)) {
+            foreach ($botTokens as $botId => $token) {
+                $secret = hash_hmac('sha256', trim($token), 'WebAppData', true);
+                $calc   = hash_hmac('sha256', $dataCheckString, $secret);
+                if ($hash === $calc) {
+                    $isValid = true;
+                    global $resolvedBotId;
+                    $resolvedBotId = $botId;
+                    if (session_status() === PHP_SESSION_NONE) {
+                        @session_start();
+                    }
+                    $_SESSION['bot_id'] = $botId;
+                    break;
+                }
+            }
+        } elseif (!empty($botToken)) {
+            $secret = hash_hmac('sha256', trim($botToken), 'WebAppData', true);
             $calc   = hash_hmac('sha256', $dataCheckString, $secret);
             if ($hash === $calc) {
                 $isValid = true;
-                // Persist bot_id in-process global (reliable on Render — no filesystem needed)
-                global $resolvedBotId;
-                $resolvedBotId = $botId;
-                // Also store in session for backward-compat (best-effort)
-                if (session_status() === PHP_SESSION_NONE) {
-                    @session_start();
-                }
-                $_SESSION['bot_id'] = $botId;
-                break;
             }
         }
 
-        if ($isValid) {
+        if ($isValid && $userData) {
             return $userData;
         }
 
