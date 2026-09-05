@@ -18,6 +18,15 @@ export function SearchModal({ onClose }: Props) {
     const [search, setSearch] = useState('');
     const { data: services = [], isLoading } = useAllServices();
 
+    const [recentSearches, setRecentSearches] = useState<Service[]>(() => {
+        try {
+            const saved = localStorage.getItem('paxyo_recent_searches');
+            return saved ? JSON.parse(saved) : [];
+        } catch (e) {
+            return [];
+        }
+    });
+
     useEffect(() => {
         try {
             showBackButton();
@@ -53,7 +62,40 @@ export function SearchModal({ onClose }: Props) {
         return map;
     }, [results]);
 
+    const saveRecentSearch = (service: Service) => {
+        try {
+            setRecentSearches(prev => {
+                const filtered = prev.filter(s => String(s.id) !== String(service.id));
+                const updated = [service, ...filtered].slice(0, 10);
+                localStorage.setItem('paxyo_recent_searches', JSON.stringify(updated));
+                return updated;
+            });
+        } catch (e) {
+            console.error('Failed to save recent search', e);
+        }
+    };
+
+    const handleRemoveRecentSearch = (e: React.MouseEvent, serviceId: string | number) => {
+        e.stopPropagation();
+        setRecentSearches(prev => {
+            const updated = prev.filter(s => String(s.id) !== String(serviceId));
+            try {
+                localStorage.setItem('paxyo_recent_searches', JSON.stringify(updated));
+            } catch (err) {}
+            return updated;
+        });
+    };
+
+    const handleClearAllRecent = () => {
+        setRecentSearches([]);
+        try {
+            localStorage.removeItem('paxyo_recent_searches');
+        } catch (e) {}
+    };
+
     const handleSelectSearchResult = (service: Service) => {
+        saveRecentSearch(service);
+
         const textToCheck = (service.category + " " + service.name).toLowerCase();
         
         let network: SocialPlatform = 'other';
@@ -138,7 +180,64 @@ export function SearchModal({ onClose }: Props) {
                             ))}
                         </Section>
                     ) : search.trim() === '' ? (
-                        <Placeholder description="Start typing to search" />
+                        recentSearches.length > 0 ? (
+                            <Section
+                                header={
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', paddingRight: '4px' }}>
+                                        <span style={{ fontWeight: 600, fontSize: '14px' }}>Recent Searches</span>
+                                        <button
+                                            onClick={handleClearAllRecent}
+                                            style={{
+                                                background: 'none',
+                                                border: 'none',
+                                                color: 'var(--tg-theme-link-color, #2481cc)',
+                                                cursor: 'pointer',
+                                                fontSize: '13px',
+                                                fontWeight: 500
+                                            }}
+                                        >
+                                            Clear All
+                                        </button>
+                                    </div>
+                                }
+                            >
+                                {recentSearches.map(svc => (
+                                    <div
+                                        key={svc.id}
+                                        className="modal-item"
+                                        onClick={() => handleSelectSearchResult(svc)}
+                                        style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}
+                                    >
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1, minWidth: 0 }}>
+                                            <span style={{ opacity: 0.5, fontSize: '14px' }}>🕒</span>
+                                            <div className="modal-item-main" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                                <div className="modal-item-name">{svc.name}</div>
+                                            </div>
+                                        </div>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+                                            <div className="modal-item-price">{formatETB(svc.rate)} <span style={{ fontSize: '10px', opacity: 0.8 }}>/1000</span></div>
+                                            <button
+                                                onClick={(e) => handleRemoveRecentSearch(e, svc.id)}
+                                                style={{
+                                                    background: 'none',
+                                                    border: 'none',
+                                                    color: 'var(--tg-theme-hint-color, #999)',
+                                                    cursor: 'pointer',
+                                                    padding: '4px 6px',
+                                                    fontSize: '14px',
+                                                    lineHeight: 1
+                                                }}
+                                                title="Remove search"
+                                            >
+                                                ✕
+                                            </button>
+                                        </div>
+                                    </div>
+                                ))}
+                            </Section>
+                        ) : (
+                            <Placeholder description="Start typing to search" />
+                        )
                     ) : results.length === 0 ? (
                         <Placeholder description="No services match your search" />
                     ) : (
