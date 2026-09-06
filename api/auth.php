@@ -48,8 +48,8 @@ function getCurrentBotId($requestBotId = null) {
         return $_SERVER['HTTP_X_BOT_ID'];
     }
 
-    // 7. Last-resort: primary bot configured via BOT_TOKEN env var
-    return $primaryBotId;
+    // 7. Last-resort: primary bot configured via BOT_TOKEN env var or default primary bot ID
+    return !empty($primaryBotId) ? $primaryBotId : (getenv('BOT_ID') ?: '8958935808');
 }
 
 function getTelegramUser($initData) {
