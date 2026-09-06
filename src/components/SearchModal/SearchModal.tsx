@@ -206,15 +206,25 @@ export function SearchModal({ onClose }: Props) {
                                         key={svc.id}
                                         className="modal-item"
                                         onClick={() => handleSelectSearchResult(svc)}
-                                        style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}
+                                        style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer' }}
                                     >
                                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1, minWidth: 0 }}>
                                             <span style={{ opacity: 0.5, fontSize: '14px' }}>🕒</span>
-                                            <div className="modal-item-main" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                            <div className="modal-item-main" style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
                                                 <div className="modal-item-name">{svc.name}</div>
+                                                <div style={{ fontSize: '11px', marginTop: '2px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                                    <span style={{ color: 'var(--tg-theme-link-color, #2481cc)', fontWeight: 600 }}>ID: {svc.id}</span>
+                                                    {svc.category && (
+                                                        <>
+                                                            <span style={{ opacity: 0.4 }}>•</span>
+                                                            <span style={{ opacity: 0.6 }}>{svc.category}</span>
+                                                        </>
+                                                    )}
+                                                </div>
                                             </div>
                                         </div>
                                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+                                            <div className="modal-item-id" style={{ color: 'var(--tg-theme-link-color, #2481cc)', fontWeight: 600 }}>ID: {svc.id}</div>
                                             <div className="modal-item-price">{formatETB(svc.rate)} <span style={{ fontSize: '10px', opacity: 0.8 }}>/1000</span></div>
                                             <button
                                                 onClick={(e) => handleRemoveRecentSearch(e, svc.id)}
