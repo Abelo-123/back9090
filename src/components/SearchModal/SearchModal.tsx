@@ -14,7 +14,7 @@ interface Props {
 
 export function SearchModal({ onClose }: Props) {
     useModalLock();
-    const { setSelectedPlatform, setSelectedCategory, setSelectedService, setActiveTab } = useApp();
+    const { setSelectedPlatform, setSelectedCategory, setSelectedService, setActiveTab, discountPercent } = useApp();
     const [search, setSearch] = useState('');
     const { data: services = [], isLoading } = useAllServices();
 
@@ -225,7 +225,14 @@ export function SearchModal({ onClose }: Props) {
                                         </div>
                                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
                                             <div className="modal-item-id" style={{ color: 'var(--tg-theme-link-color, #2481cc)', fontWeight: 600 }}>ID: {svc.id}</div>
-                                            <div className="modal-item-price">{formatETB(svc.rate)} <span style={{ fontSize: '10px', opacity: 0.8 }}>/1000</span></div>
+                                            {discountPercent > 0 ? (
+                                                <div className="modal-item-price" style={{ color: '#00d68f', fontWeight: 'bold' }}>
+                                                    <span style={{ textDecoration: 'line-through', opacity: 0.5, fontSize: '10px', marginRight: '4px', color: 'var(--tg-theme-text-color)' }}>{formatETB(svc.rate)}</span>
+                                                    {formatETB(svc.rate * (1 - discountPercent / 100))} <span style={{ fontSize: '10px', opacity: 0.8 }}>/1000</span>
+                                                </div>
+                                            ) : (
+                                                <div className="modal-item-price">{formatETB(svc.rate)} <span style={{ fontSize: '10px', opacity: 0.8 }}>/1000</span></div>
+                                            )}
                                             <button
                                                 onClick={(e) => handleRemoveRecentSearch(e, svc.id)}
                                                 style={{
@@ -263,7 +270,14 @@ export function SearchModal({ onClose }: Props) {
                                             <div className="modal-item-name">{svc.name}</div>
                                         </div>
                                         <div className="modal-item-id">ID: {svc.id}</div>
-                                        <div className="modal-item-price">{formatETB(svc.rate)} <span style={{ fontSize: '10px', opacity: 0.8 }}>/1000</span></div>
+                                        {discountPercent > 0 ? (
+                                            <div className="modal-item-price" style={{ color: '#00d68f', fontWeight: 'bold' }}>
+                                                <span style={{ textDecoration: 'line-through', opacity: 0.5, fontSize: '10px', marginRight: '4px', color: 'var(--tg-theme-text-color)' }}>{formatETB(svc.rate)}</span>
+                                                {formatETB(svc.rate * (1 - discountPercent / 100))} <span style={{ fontSize: '10px', opacity: 0.8 }}>/1000</span>
+                                            </div>
+                                        ) : (
+                                            <div className="modal-item-price">{formatETB(svc.rate)} <span style={{ fontSize: '10px', opacity: 0.8 }}>/1000</span></div>
+                                        )}
                                     </div>
                                 ))}
                             </Section>

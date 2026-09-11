@@ -3,6 +3,7 @@ import type { Service } from '../../types';
 import { formatETB } from '../../constants';
 import { getServices } from '../../api';
 import { Input } from '@telegram-apps/telegram-ui';
+import { useApp } from '../../context/AppContext';
 
 interface Props {
     onSelect: (service: Service) => void;
@@ -10,6 +11,7 @@ interface Props {
 }
 
 export function SearchPanel({ onSelect, onClose }: Props) {
+    const { discountPercent } = useApp();
     const [search, setSearch] = useState('');
     const [rawServices, setRawServices] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
@@ -112,9 +114,23 @@ export function SearchPanel({ onSelect, onClose }: Props) {
                                     <span>Min: {svc.min}</span>
                                     <span>Max: {svc.max.toLocaleString()}</span>
                                 </div>
-                                <div className="search-result-card__meta-right">
+                                <div className="search-result-card__meta-right" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                                     <span className="search-result-card__speed">FAST START</span>
-                                    <span className="search-result-card__price">{formatETB(svc.rate)} / 1K</span>
+                                    {discountPercent > 0 ? (
+                                        <>
+                                            <span style={{ textDecoration: 'line-through', opacity: 0.5, fontSize: '10px' }}>
+                                                {formatETB(svc.rate)}
+                                            </span>
+                                            <span className="search-result-card__price" style={{ color: '#00d68f', fontWeight: 'bold' }}>
+                                                {formatETB(svc.rate * (1 - discountPercent / 100))} / 1K
+                                            </span>
+                                            <span style={{ background: 'rgba(34, 197, 94, 0.18)', color: '#4ade80', fontSize: '9px', padding: '1px 4px', borderRadius: '4px', fontWeight: 'bold' }}>
+                                                {discountPercent}% OFF
+                                            </span>
+                                        </>
+                                    ) : (
+                                        <span className="search-result-card__price">{formatETB(svc.rate)} / 1K</span>
+                                    )}
                                 </div>
                             </div>
                         </div>
