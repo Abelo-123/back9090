@@ -240,8 +240,6 @@ if ($route === '/app/auth') {
             $stmt->execute(['tg_id' => $tgId]);
             $user = $stmt->fetch();
         }
-            $user = $stmt->fetch();
-        }
         
         $refers = [];
         if (!empty($user['refers'])) {
