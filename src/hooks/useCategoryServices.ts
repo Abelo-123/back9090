@@ -20,26 +20,34 @@ export function useCategoryServices(category?: string, ids?: number[]) {
     return useQuery<Service[]>({
         queryKey: ['services', 'category', category, ids?.join(',')],
         queryFn: async () => {
-            const data = await getServicesByCategory(
-                category,
-                category === 'Top Services' ? ids : undefined
-            );
-            
-            // Transform the Node.js API response to the format used by the frontend
-            return data.map((s: any) => ({
-                id: s.service || s.id,
-                category: s.category,
-                name: s.name,
-                type: s.type,
-                rate: parseFloat(s.rate),
-                original_rate: parseFloat(s.original_rate ?? s.rate),
-                min: s.min,
-                max: s.max,
-                averageTime: s.average_time || s.averageTime || '',
-                refill: s.refill,
-                cancel: s.cancel,
-                custom_description: s.custom_description,
-            }));
+            try {
+                const data = await getServicesByCategory(
+                    category,
+                    category === 'Top Services' ? ids : undefined
+                );
+                
+                // Transform the Node.js API response to the format used by the frontend
+                return data.map((s: any) => ({
+                    id: s.service || s.id,
+                    category: s.category,
+                    name: s.name,
+                    type: s.type,
+                    rate: parseFloat(s.rate),
+                    original_rate: parseFloat(s.original_rate ?? s.rate),
+                    min: s.min,
+                    max: s.max,
+                    averageTime: s.average_time || s.averageTime || '',
+                    refill: s.refill,
+                    cancel: s.cancel,
+                    custom_description: s.custom_description,
+                }));
+            } catch (err) {
+                console.warn('[useCategoryServices] Fetch failed, using SWR cached fallback:', err);
+                if (derivedServices && derivedServices.length > 0) {
+                    return derivedServices;
+                }
+                throw err;
+            }
         },
         enabled: !!category || !!(ids && ids.length > 0),
         placeholderData: (prev) => (prev && prev.length > 0) ? prev : derivedServices,

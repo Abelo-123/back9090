@@ -69,7 +69,7 @@ async function nodeApiFetch<T>(
 
     const timeoutId = setTimeout(() => {
         if (controller) controller.abort();
-    }, 15000);
+    }, 35000);
 
     try {
         const res = await fetch(url, {

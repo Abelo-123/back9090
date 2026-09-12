@@ -139,11 +139,11 @@ export function ServiceModal({ category, recommendedIds, onSelect, onClose }: Pr
                 </div>
 
                 <div className="custom-scrollbar" style={{ flex: 1, overflowY: 'auto', padding: '0 8px 16px' }} onScroll={handleScroll}>
-                    {loading && categoryServices.length === 0 ? (
+                    {loading && filtered.length === 0 ? (
                         <div style={{ padding: '8px' }}>
                             <ModalCardSkeleton />
                         </div>
-                    ) : isError ? (
+                    ) : isError && filtered.length === 0 ? (
                         <div style={{ textAlign: 'center', padding: '40px 20px', color: 'rgba(255,255,255,0.5)', fontSize: '14px' }}>
                             Failed to load services
                         </div>
