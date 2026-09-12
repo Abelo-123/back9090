@@ -113,7 +113,7 @@ if ($route === '/categories') {
         $configuredEnabledServiceIds = [];
         try {
             $stmt = $pdo->prepare('SELECT service_id, is_enabled FROM service_custom WHERE bot_id = :bot_id OR bot_id = "" OR bot_id IS NULL');
-            $stmt->execute(['bot_id' => getCurrentBotId()]);
+            $stmt->execute(['bot_id' => $primaryBotId]);
             $customRows = $stmt->fetchAll();
             foreach ($customRows as $row) {
                 $sid = (int)$row['service_id'];
@@ -267,7 +267,7 @@ if ($route === '/services') {
         $configuredEnabledServiceIds = [];
         try {
             $stmt = $pdo->prepare('SELECT service_id, custom_rate, profit_margin, is_enabled FROM service_custom WHERE bot_id = :bot_id OR bot_id = "" OR bot_id IS NULL');
-            $stmt->execute(['bot_id' => getCurrentBotId()]);
+            $stmt->execute(['bot_id' => $primaryBotId]);
             $customRows = $stmt->fetchAll();
             foreach ($customRows as $row) {
                 $sid = (int)$row['service_id'];
@@ -422,8 +422,8 @@ if ($route === '/services') {
 if ($route === '/services/top') {
     try {
         // Get recommended service IDs
-        $stmt = $pdo->prepare('SELECT service_id FROM recommended_services WHERE bot_id = :bot_id');
-        $stmt->execute(['bot_id' => getCurrentBotId()]);
+        $stmt = $pdo->prepare('SELECT service_id FROM recommended_services WHERE bot_id = :bot_id OR bot_id IS NULL OR bot_id = ""');
+        $stmt->execute(['bot_id' => $primaryBotId]);
         $recRows = $stmt->fetchAll();
         $recommendedIds = [];
         foreach ($recRows as $r) {
@@ -501,12 +501,12 @@ if ($route === '/services/recommended') {
             }
 
             if ($action === 'remove') {
-                $stmt = $pdo->prepare('DELETE FROM recommended_services WHERE service_id = :service_id AND bot_id = :bot_id');
-                $stmt->execute(['service_id' => $serviceId, 'bot_id' => getCurrentBotId()]);
+                $stmt = $pdo->prepare('DELETE FROM recommended_services WHERE service_id = :service_id AND (bot_id = :bot_id OR bot_id IS NULL OR bot_id = "")');
+                $stmt->execute(['service_id' => $serviceId, 'bot_id' => $primaryBotId]);
                 echo json_encode(['success' => true, 'message' => "Service {$serviceId} removed from recommended"]);
             } else {
                 $stmt = $pdo->prepare('INSERT IGNORE INTO recommended_services (service_id, bot_id) VALUES (:service_id, :bot_id)');
-                $stmt->execute(['service_id' => $serviceId, 'bot_id' => getCurrentBotId()]);
+                $stmt->execute(['service_id' => $serviceId, 'bot_id' => $primaryBotId]);
                 echo json_encode(['success' => true, 'message' => "Service {$serviceId} added to recommended"]);
             }
         } catch (Exception $e) {
@@ -515,8 +515,8 @@ if ($route === '/services/recommended') {
         }
     } else { // GET
         try {
-            $stmt = $pdo->prepare('SELECT * FROM recommended_services WHERE bot_id = :bot_id ORDER BY id DESC');
-            $stmt->execute(['bot_id' => getCurrentBotId()]);
+            $stmt = $pdo->prepare('SELECT * FROM recommended_services WHERE bot_id = :bot_id OR bot_id IS NULL OR bot_id = "" ORDER BY id DESC');
+            $stmt->execute(['bot_id' => $primaryBotId]);
             $rows = $stmt->fetchAll();
             echo json_encode(['success' => true, 'recommended' => $rows]);
         } catch (Exception $e) {
