@@ -262,6 +262,7 @@ if ($route === '/services') {
         } catch (Exception $e) {}
 
         // Custom pricing map & configured enabled services
+        $disabledServiceIds = [];
         $customPricingMap = [];
         $configuredEnabledServiceIds = [];
         try {
@@ -275,7 +276,9 @@ if ($route === '/services') {
                     'profit_margin' => (float)$row['profit_margin'],
                     'is_enabled' => (int)$row['is_enabled']
                 ];
-                if ((int)$row['is_enabled'] !== 0) {
+                if ((int)$row['is_enabled'] === 0) {
+                    $disabledServiceIds[] = $sid;
+                } else {
                     $configuredEnabledServiceIds[] = $sid;
                 }
             }
