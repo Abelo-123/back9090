@@ -54,6 +54,17 @@ if ($route === '/app/settings') {
             if ($key === 'bot_username') $settings['botUsername'] = $val ?: 'paxyo_bot';
         }
         
+        // Also check if there is an active holiday in the holidays table
+        try {
+            $hStmt = $pdo->prepare("SELECT name, discount_percent FROM holidays WHERE status = 'active' ORDER BY id DESC LIMIT 1");
+            $hStmt->execute();
+            $activeH = $hStmt->fetch();
+            if ($activeH) {
+                $settings['discountPercent'] = (float)$activeH['discount_percent'] ?: 0.0;
+                $settings['holidayName'] = $activeH['name'] ?: '';
+            }
+        } catch (Exception $he) {}
+
         echo json_encode($settings);
     } catch (Exception $e) {
         echo json_encode([

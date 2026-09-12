@@ -1,0 +1,120 @@
+# Master Architecture & Implementation Plan: Unified Modal & Real-Time Hydration System
+
+This document unifies the **Full-Screen Fixed Viewport Modal Integration Architecture** with the **Stale-While-Revalidate (SWR) Real-Time Background Hydration & Skeleton Preloader System** for `primora_client`.
+
+---
+
+## 1. Vision & Architecture Overview
+
+The system delivers a 0ms instant-loading, high-performance Telegram Mini App UX. It guarantees zero initial modal latency (no 4-second skeleton wait), while ensuring that all live rates, pricing formulas, wallet balances, and service catalogs revalidate in real-time from the database.
+
+```
+[Phase 1: Instant Display (0ms Latency)]
+ ├─► Hydrate UI from localStorage & memory cache (Services, Settings, User Profile)
+ └─► Immediately remove global app blocker so user explores tabs freely
+
+[Phase 2: Stale-While-Revalidate (SWR) Background Real-Time Data Pipeline]
+ ├─► 1. Wallet Balance Sync (/balance)
+ │      └─► Displays shimmering BadgeSkeleton over top header balance while querying DB
+ ├─► 2. Live Services, Rates & Custom Pricing (/services?refresh=1)
+ │      ├─► Pre-fetches platform categories in background on app startup
+ │      ├─► Derives instant 0ms fallback lists for Category & Service Modals
+ │      └─► Displays TextSkeleton over "Rate per 1000" only when data is completely un-hydrated
+ └─► 3. Global App Settings Sync (/app/settings?refresh=1)
+        ├─► Real-time rateMultiplier & adminMargin change detection
+        └─► Triggers instant queryClient.invalidateQueries(['services']) to reflect updated ETB prices
+
+[Phase 3: Fixed Viewport Modals & Stacking Isolation]
+ ├─► React Portals (createPortal(..., document.body)) to escape parent scroll containers
+ ├─► Total Background Scroll Lock (useModalLock) to freeze document.body & scroll wrappers
+ ├─► Subtle Dim Separators (--tgui--divider: rgba(255, 255, 255, 0.03))
+ └─► Thick 68px Modern Card Skeletons (.skeleton-modal-card) during initial cold loads
+```
+
+---
+
+## 2. User Review Required
+
+> [!IMPORTANT]
+> - **Instant 0ms Modal Open**: All modals (`CategoryModal`, `ServiceModal`, `SearchModal`) open immediately without delay using in-memory derived data.
+> - **Stale-While-Revalidate (SWR)**: React Query automatically revalidates live DB rates in the background (`staleTime: 0`, `refetchOnMount: 'always'`), updating prices seamlessly without flashing full skeleton screens.
+> - **Non-Blocking UI & Granular Granularity**: Skeletons only appear on specific un-hydrated fields (such as Rate per 1000 or Wallet Balance), leaving the rest of the application completely interactive.
+
+---
+
+## 3. Proposed Changes
+
+### Component 1: Core State & Query Hooks
+
+#### [MODIFY] [AppContext.tsx](file:///d:/next/primora/primore_client/src/context/AppContext.tsx)
+- Maintain granular sync indicators (`isSyncingBalance`, `isSyncingServices`, `isSyncingOrders`, `isSyncingDeposits`, `isSyncingAlerts`).
+- On app launch (`loadData`), instantly hydrate `services` and `settings` from `localStorage`.
+- Execute background category pre-fetching for all social platforms (`telegram`, `instagram`, `tiktok`, `youtube`, `facebook`, `twitter`, `other`).
+- Trigger `queryClient.invalidateQueries({ queryKey: ['services'] })` whenever database settings change.
+
+#### [MODIFY] [useCategories.ts](file:///d:/next/primora/primore_client/src/hooks/useCategories.ts)
+- Implement SWR logic: derive instant `derivedFromServices` for 0ms initial render.
+- Set `staleTime: 0` and `refetchOnMount: 'always'` to fetch fresh categories from live DB in the background.
+
+#### [MODIFY] [useCategoryServices.ts](file:///d:/next/primora/primore_client/src/hooks/useCategoryServices.ts)
+- Implement SWR logic: derive instant `derivedServices` from in-memory `AppContext` services for 0ms modal open.
+- Set `staleTime: 0` and `refetchOnMount: 'always'` to pull latest pricing/margin updates from live API silently.
+
+#### [MODIFY] [useAllServices.ts](file:///d:/next/primora/primore_client/src/hooks/useAllServices.ts)
+- Use SWR pattern with `appServices` as `placeholderData` and `staleTime: 0` for real-time search revalidation.
+
+#### [MODIFY] [useModalLock.ts](file:///d:/next/primora/primore_client/src/hooks/useModalLock.ts)
+- Prevent background document/wrapper scrolling when any modal is mounted.
+
+---
+
+### Component 2: Modals & Design System
+
+#### [MODIFY] [CategoryModal.tsx](file:///d:/next/primora/primore_client/src/components/CategoryModal/CategoryModal.tsx)
+- Portaled to `document.body`.
+- Displays `derivedFromServices` instantly (0ms wait); shows `.skeleton-modal-card` only when categories array is empty.
+
+#### [MODIFY] [ServiceModal.tsx](file:///d:/next/primora/primore_client/src/components/ServiceModal/ServiceModal.tsx)
+- Portaled to `document.body`.
+- Displays `derivedServices` instantly (0ms wait); renders `TextSkeleton` on rate-per-1000 badges only when services array is empty.
+
+#### [MODIFY] [SearchModal.tsx](file:///d:/next/primora/primore_client/src/components/SearchModal/SearchModal.tsx)
+- Portaled to `document.body`.
+- Instant search across all pre-loaded services with SWR background sync.
+
+#### [MODIFY] [index.css](file:///d:/next/primora/primore_client/src/index.css)
+- Faded dim dividers: `--tgui--divider: rgba(255, 255, 255, 0.03) !important;`.
+- Cyan gradient modal scrollbar `.custom-scrollbar`.
+
+#### [MODIFY] [SkeletonLoader.tsx](file:///d:/next/primora/primore_client/src/components/Skeleton/SkeletonLoader.tsx) & [SkeletonLoader.css](file:///d:/next/primora/primore_client/src/components/Skeleton/SkeletonLoader.css)
+- Custom translucent dark mode shimmer animations (`BadgeSkeleton`, `TextSkeleton`, `.skeleton-modal-card`).
+
+---
+
+### Component 3: Page & Component Integrations
+
+#### [MODIFY] [GlobalHeader.tsx](file:///d:/next/primora/primore_client/src/components/GlobalHeader/GlobalHeader.tsx)
+- Render `BadgeSkeleton` over balance text when `isSyncingBalance` is true and balance is uninitialized.
+
+#### [MODIFY] [SearchPanel.tsx](file:///d:/next/primora/primore_client/src/components/SearchPanel/SearchPanel.tsx) & [OrderForm.tsx](file:///d:/next/primora/primore_client/src/components/OrderForm/OrderForm.tsx)
+- Render `TextSkeleton` on service rate badges during initial un-hydrated sync.
+
+#### [MODIFY] [OrderPage.tsx](file:///d:/next/primora/primore_client/src/pages/OrderPage/OrderPage.tsx)
+- Render `TextSkeleton` on Rate per 1000 calculation row during initial un-hydrated sync.
+
+---
+
+## 4. Verification Plan
+
+### Automated Verification
+1. **Bundle Build Audit**:
+   ```bash
+   cmd /c "npm run build"
+   ```
+   Must compile cleanly with zero TypeScript errors or broken imports.
+
+### Manual Verification
+1. **Instant Modal Open Test**: Tap any platform icon (Telegram, TikTok, YouTube). Confirm `CategoryModal` opens **instantly (0ms)** with no skeleton delay.
+2. **Instant Service Selector Test**: Tap any category. Confirm `ServiceModal` opens **instantly (0ms)** with pre-loaded services and formula-calculated rates.
+3. **Live DB Price Update Test**: Change profit margin in `@primore_admin`. Search "2720" or select service in `primora_client`. Confirm the rate updates seamlessly via SWR background revalidation.
+4. **Viewport & Scroll Lock Test**: Open modal while scrolled down 500px; confirm modal fills 100% viewport (0,0) and background scroll is completely locked.
