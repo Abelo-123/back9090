@@ -190,6 +190,7 @@ function getGodofpanelAverageTimes($forceRefresh = false) {
     }
 
     $cacheFile = $cacheDir . '/godofpanel_average_times.json';
+    $rootFile  = __DIR__ . '/services_average_time.json';
 
     $existingCachePayload = null;
     $existingDataMap = [];
@@ -202,9 +203,21 @@ function getGodofpanelAverageTimes($forceRefresh = false) {
             if (isset($json['data']) && is_array($json['data'])) {
                 $existingDataMap = $json['data'];
             } else {
-                // Legacy flat format fallback
                 $existingDataMap = $json;
             }
+        }
+    } elseif (file_exists($rootFile)) {
+        $content = file_get_contents($rootFile);
+        $json = json_decode($content, true);
+        if (is_array($json)) {
+            $existingDataMap = $json;
+            $existingCachePayload = [
+                'last_updated'   => date('c', filemtime($rootFile)),
+                'total_services' => count($existingDataMap),
+                'provider'       => 'godofpanel.com',
+                'data'           => $existingDataMap
+            ];
+            @file_put_contents($cacheFile, json_encode($existingCachePayload, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
         }
     }
 

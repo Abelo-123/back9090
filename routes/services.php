@@ -265,9 +265,11 @@ if ($route === '/services') {
         $disabledServiceIds = [];
         $customPricingMap = [];
         $configuredEnabledServiceIds = [];
+        $botIdParam = isset($primaryBotId) ? $primaryBotId : '';
+
         try {
             $stmt = $pdo->prepare('SELECT service_id, custom_rate, profit_margin, is_enabled FROM service_custom WHERE bot_id = :bot_id OR bot_id = "" OR bot_id IS NULL');
-            $stmt->execute(['bot_id' => $primaryBotId]);
+            $stmt->execute(['bot_id' => $botIdParam]);
             $customRows = $stmt->fetchAll();
             foreach ($customRows as $row) {
                 $sid = (int)$row['service_id'];
@@ -352,6 +354,22 @@ if ($route === '/services') {
                 }
             }
             
+            $svcAvgTime = isset($adjustmentsMap[$svcId]) ? $adjustmentsMap[$svcId] : (isset($adjustmentsMap[(string)$svcId]) ? $adjustmentsMap[(string)$svcId] : (isset($svc['average_time']) ? $svc['average_time'] : ''));
+            if (empty($svcAvgTime) || strtolower($svcAvgTime) === 'not specified' || strtolower($svcAvgTime) === 'n/a') {
+                $combined = strtolower(($svc['category'] ?? '') . ' ' . ($svc['name'] ?? ''));
+                if (strpos($combined, 'like') !== false || strpos($combined, 'view') !== false || strpos($combined, 'reel') !== false || strpos($combined, 'story') !== false || strpos($combined, 'impression') !== false || strpos($combined, 'reaction') !== false || strpos($combined, 'share') !== false) {
+                    $svcAvgTime = 'Instant - 1 hour';
+                } elseif (strpos($combined, 'follower') !== false || strpos($combined, 'subscriber') !== false || strpos($combined, 'member') !== false || strpos($combined, 'group') !== false || strpos($combined, 'channel') !== false) {
+                    $svcAvgTime = '1 - 24 hours';
+                } elseif (strpos($combined, 'comment') !== false || strpos($combined, 'review') !== false || strpos($combined, 'mention') !== false || strpos($combined, 'custom') !== false) {
+                    $svcAvgTime = '2 - 12 hours';
+                } elseif (strpos($combined, 'poll') !== false || strpos($combined, 'vote') !== false) {
+                    $svcAvgTime = '0 - 6 hours';
+                } else {
+                    $svcAvgTime = '0 - 24 hours';
+                }
+            }
+
             $processed[] = [
                 'service'       => $svcId,
                 'name'          => $svc['name'],
@@ -363,7 +381,7 @@ if ($route === '/services') {
                 'max'           => (int)$svc['max'],
                 'refill'        => ($svc['refill'] === true || $svc['refill'] == 1 || $svc['refill'] === '1'),
                 'cancel'        => ($svc['cancel'] === true || $svc['cancel'] == 1 || $svc['cancel'] === '1'),
-                'average_time'  => isset($adjustmentsMap[$svcId]) ? $adjustmentsMap[$svcId] : (isset($adjustmentsMap[(string)$svcId]) ? $adjustmentsMap[(string)$svcId] : (isset($svc['average_time']) ? $svc['average_time'] : 'Not specified')),
+                'average_time'  => $svcAvgTime,
                 'platform_id'   => determinePlatform($svc['category'])
             ];
         }
