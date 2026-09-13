@@ -120,7 +120,7 @@ if ($route === '/health' || $route === '/api/health') {
     exit;
 } elseif (strpos($route, '/app/') === 0 || $route === '/app') {
     require_once __DIR__ . '/routes/app.php';
-} elseif ($route === '/services' || $route === '/categories' || strpos($route, '/services/') === 0) {
+} elseif ($route === '/services' || $route === '/categories' || strpos($route, '/services/') === 0 || $route === '/average-times' || $route === '/godofpanel-average-times' || $route === '/gop-average-times') {
     require_once __DIR__ . '/routes/services.php';
 } elseif (
     strpos($route, '/orders/') === 0 || 
