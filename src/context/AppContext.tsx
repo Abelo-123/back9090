@@ -14,6 +14,7 @@ import * as api from '../api';
 import Swal from 'sweetalert2';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAverageTimes } from '../hooks/useAverageTimes';
+import { getServiceAverageTime } from '../utils/averageTime';
 
 interface AppState {
     user: UserProfile | null;
@@ -567,9 +568,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const enrichedServices = useMemo(() => {
         if (!services || services.length === 0) return [];
         return services.map(s => {
-            const key = String(s.id || s.service || '');
-            const liveAvg = avgTimesMap[key];
-            const avgTime = (liveAvg && liveAvg.trim()) ? liveAvg.trim() : (s.averageTime || s.average_time || '');
+            const avgTime = getServiceAverageTime(s, avgTimesMap);
             return {
                 ...s,
                 averageTime: avgTime,
@@ -580,9 +579,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
     const enrichedSelectedService = useMemo(() => {
         if (!selectedService) return null;
-        const key = String(selectedService.id || selectedService.service || '');
-        const liveAvg = avgTimesMap[key];
-        const avgTime = (liveAvg && liveAvg.trim()) ? liveAvg.trim() : (selectedService.averageTime || selectedService.average_time || '');
+        const avgTime = getServiceAverageTime(selectedService, avgTimesMap);
         return {
             ...selectedService,
             averageTime: avgTime,
