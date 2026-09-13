@@ -11,6 +11,7 @@ export interface Service {
     min: number;
     max: number;
     averageTime: string;
+    average_time?: string;
     refill: boolean;
     cancel: boolean;
     platform_id?: SocialPlatform;
