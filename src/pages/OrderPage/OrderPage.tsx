@@ -433,7 +433,7 @@ export function OrderPage() {
                         </div>
                         <div className="order-details-card__row">
                             <span>Average Time</span>
-                            <span className="bold" style={{ color: 'var(--accent-primary, #7c5cfc)' }}>
+                            <span className="bold highlight" style={{ color: '#00d68f' }}>
                                 {selectedService.averageTime || selectedService.average_time || 'Not specified'}
                             </span>
                         </div>
