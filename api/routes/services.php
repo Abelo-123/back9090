@@ -247,6 +247,11 @@ if ($route === '/services') {
         $forceRefresh = isset($requestData['refresh']) && $requestData['refresh'] === '1';
         $reqCategory = isset($requestData['category']) ? $requestData['category'] : null;
         
+        $disabledServiceIds = [];
+        $customPricingMap = [];
+        $configuredEnabledServiceIds = [];
+        $botIdParam = isset($primaryBotId) ? $primaryBotId : '';
+
         $reqIds = null;
         if (!empty($requestData['ids'])) {
             $reqIds = array_map('intval', explode(',', $requestData['ids']));
@@ -260,12 +265,6 @@ if ($route === '/services') {
             $row = $stmt->fetch();
             if ($row) $rateMultiplier = (float)$row['setting_value'] ?: 400.0;
         } catch (Exception $e) {}
-
-        // Custom pricing map & configured enabled services
-        $disabledServiceIds = [];
-        $customPricingMap = [];
-        $configuredEnabledServiceIds = [];
-        $botIdParam = isset($primaryBotId) ? $primaryBotId : '';
 
         try {
             $stmt = $pdo->prepare('SELECT service_id, custom_rate, profit_margin, is_enabled FROM service_custom WHERE bot_id = :bot_id OR bot_id = "" OR bot_id IS NULL');
