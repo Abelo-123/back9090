@@ -59,14 +59,14 @@ function setCachedData($key, $payload) {
 
 // Upstream GodOfPanel fetch helper with 3 retries
 function fetchUpstreamServices() {
-    global $gopApiKey;
+    global $gopApiKey, $smmProviderUrl;
     if (empty($gopApiKey)) {
         throw new Exception('GODOFPANEL_API_KEY not configured in backend environment');
     }
     
     $lastError = 'Unknown error';
     for ($i = 0; $i < 3; $i++) {
-        $res = curlRequest('POST', 'https://godofpanel.com/api/v2', [], [
+        $res = curlRequest('POST', $smmProviderUrl ?: 'https://godofpanel.com/api/v2', [], [
             'key' => $gopApiKey,
             'action' => 'services'
         ], 30);
@@ -87,6 +87,21 @@ function fetchUpstreamServices() {
     throw new Exception($lastError);
 }
 
+// ─── ROUTE: /godofpanel-average-times (GET / POST) ───────────────────────────
+if ($route === '/godofpanel-average-times' || $route === '/gop-average-times' || $route === '/average-times') {
+    try {
+        require_once __DIR__ . '/../godofpanel_scraper.php';
+        $forceRefresh = (isset($requestData['action']) && $requestData['action'] === 'refresh') ||
+                        (isset($requestData['refresh']) && $requestData['refresh'] === '1');
+        $payload = getGodofpanelAverageTimes($forceRefresh);
+        echo json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
+    } catch (Exception $e) {
+        http_response_code(500);
+        echo json_encode(['error' => 'Failed to fetch GodOfPanel average times: ' . $e->getMessage()]);
+    }
+    exit;
+}
+
 // ─── ROUTE: /categories (GET) ──────────────────────────────────────────────
 if ($route === '/categories') {
     try {
@@ -98,7 +113,7 @@ if ($route === '/categories') {
         $configuredEnabledServiceIds = [];
         try {
             $stmt = $pdo->prepare('SELECT service_id, is_enabled FROM service_custom WHERE bot_id = :bot_id OR bot_id = "" OR bot_id IS NULL');
-            $stmt->execute(['bot_id' => getCurrentBotId()]);
+            $stmt->execute(['bot_id' => $primaryBotId]);
             $customRows = $stmt->fetchAll();
             foreach ($customRows as $row) {
                 $sid = (int)$row['service_id'];
@@ -232,6 +247,11 @@ if ($route === '/services') {
         $forceRefresh = isset($requestData['refresh']) && $requestData['refresh'] === '1';
         $reqCategory = isset($requestData['category']) ? $requestData['category'] : null;
         
+        $disabledServiceIds = [];
+        $customPricingMap = [];
+        $configuredEnabledServiceIds = [];
+        $botIdParam = isset($primaryBotId) ? $primaryBotId : '';
+
         $reqIds = null;
         if (!empty($requestData['ids'])) {
             $reqIds = array_map('intval', explode(',', $requestData['ids']));
@@ -246,12 +266,9 @@ if ($route === '/services') {
             if ($row) $rateMultiplier = (float)$row['setting_value'] ?: 400.0;
         } catch (Exception $e) {}
 
-        // Custom pricing map & configured enabled services
-        $customPricingMap = [];
-        $configuredEnabledServiceIds = [];
         try {
             $stmt = $pdo->prepare('SELECT service_id, custom_rate, profit_margin, is_enabled FROM service_custom WHERE bot_id = :bot_id OR bot_id = "" OR bot_id IS NULL');
-            $stmt->execute(['bot_id' => getCurrentBotId()]);
+            $stmt->execute(['bot_id' => $botIdParam]);
             $customRows = $stmt->fetchAll();
             foreach ($customRows as $row) {
                 $sid = (int)$row['service_id'];
@@ -260,7 +277,9 @@ if ($route === '/services') {
                     'profit_margin' => (float)$row['profit_margin'],
                     'is_enabled' => (int)$row['is_enabled']
                 ];
-                if ((int)$row['is_enabled'] !== 0) {
+                if ((int)$row['is_enabled'] === 0) {
+                    $disabledServiceIds[] = $sid;
+                } else {
                     $configuredEnabledServiceIds[] = $sid;
                 }
             }
@@ -280,14 +299,12 @@ if ($route === '/services') {
         $topIds = array_filter(array_map('intval', explode(',', $topServicesIdsStr)));
         $allowedServiceIds = array_unique(array_merge($configuredEnabledServiceIds, $topIds));
 
-        // Service delivery duration adjustments map
+        // Service delivery duration adjustments map (from GodOfPanel scraper cache)
         $adjustmentsMap = [];
         try {
-            $stmt = $pdo->query('SELECT service_id, average_time FROM service_adjustments');
-            $adjRows = $stmt->fetchAll();
-            foreach ($adjRows as $row) {
-                $adjustmentsMap[(int)$row['service_id']] = $row['average_time'];
-            }
+            require_once __DIR__ . '/../godofpanel_scraper.php';
+            $gopRes = getGodofpanelAverageTimes($forceRefresh);
+            $adjustmentsMap = isset($gopRes['data']) && is_array($gopRes['data']) ? $gopRes['data'] : $gopRes;
         } catch (Exception $e) {}
 
         // Fetch Raw Services
@@ -336,6 +353,22 @@ if ($route === '/services') {
                 }
             }
             
+            $svcAvgTime = isset($adjustmentsMap[$svcId]) ? $adjustmentsMap[$svcId] : (isset($adjustmentsMap[(string)$svcId]) ? $adjustmentsMap[(string)$svcId] : (isset($svc['average_time']) ? $svc['average_time'] : ''));
+            if (empty($svcAvgTime) || strtolower($svcAvgTime) === 'not specified' || strtolower($svcAvgTime) === 'n/a') {
+                $combined = strtolower(($svc['category'] ?? '') . ' ' . ($svc['name'] ?? ''));
+                if (strpos($combined, 'like') !== false || strpos($combined, 'view') !== false || strpos($combined, 'reel') !== false || strpos($combined, 'story') !== false || strpos($combined, 'impression') !== false || strpos($combined, 'reaction') !== false || strpos($combined, 'share') !== false) {
+                    $svcAvgTime = 'Instant - 1 hour';
+                } elseif (strpos($combined, 'follower') !== false || strpos($combined, 'subscriber') !== false || strpos($combined, 'member') !== false || strpos($combined, 'group') !== false || strpos($combined, 'channel') !== false) {
+                    $svcAvgTime = '1 - 24 hours';
+                } elseif (strpos($combined, 'comment') !== false || strpos($combined, 'review') !== false || strpos($combined, 'mention') !== false || strpos($combined, 'custom') !== false) {
+                    $svcAvgTime = '2 - 12 hours';
+                } elseif (strpos($combined, 'poll') !== false || strpos($combined, 'vote') !== false) {
+                    $svcAvgTime = '0 - 6 hours';
+                } else {
+                    $svcAvgTime = '0 - 24 hours';
+                }
+            }
+
             $processed[] = [
                 'service'       => $svcId,
                 'name'          => $svc['name'],
@@ -347,7 +380,7 @@ if ($route === '/services') {
                 'max'           => (int)$svc['max'],
                 'refill'        => ($svc['refill'] === true || $svc['refill'] == 1 || $svc['refill'] === '1'),
                 'cancel'        => ($svc['cancel'] === true || $svc['cancel'] == 1 || $svc['cancel'] === '1'),
-                'average_time'  => isset($adjustmentsMap[$svcId]) ? $adjustmentsMap[$svcId] : (isset($svc['average_time']) ? $svc['average_time'] : 'Not specified'),
+                'average_time'  => $svcAvgTime,
                 'platform_id'   => determinePlatform($svc['category'])
             ];
         }
@@ -406,8 +439,8 @@ if ($route === '/services') {
 if ($route === '/services/top') {
     try {
         // Get recommended service IDs
-        $stmt = $pdo->prepare('SELECT service_id FROM recommended_services WHERE bot_id = :bot_id');
-        $stmt->execute(['bot_id' => getCurrentBotId()]);
+        $stmt = $pdo->prepare('SELECT service_id FROM recommended_services WHERE bot_id = :bot_id OR bot_id IS NULL OR bot_id = ""');
+        $stmt->execute(['bot_id' => $primaryBotId]);
         $recRows = $stmt->fetchAll();
         $recommendedIds = [];
         foreach ($recRows as $r) {
@@ -485,12 +518,12 @@ if ($route === '/services/recommended') {
             }
 
             if ($action === 'remove') {
-                $stmt = $pdo->prepare('DELETE FROM recommended_services WHERE service_id = :service_id AND bot_id = :bot_id');
-                $stmt->execute(['service_id' => $serviceId, 'bot_id' => getCurrentBotId()]);
+                $stmt = $pdo->prepare('DELETE FROM recommended_services WHERE service_id = :service_id AND (bot_id = :bot_id OR bot_id IS NULL OR bot_id = "")');
+                $stmt->execute(['service_id' => $serviceId, 'bot_id' => $primaryBotId]);
                 echo json_encode(['success' => true, 'message' => "Service {$serviceId} removed from recommended"]);
             } else {
                 $stmt = $pdo->prepare('INSERT IGNORE INTO recommended_services (service_id, bot_id) VALUES (:service_id, :bot_id)');
-                $stmt->execute(['service_id' => $serviceId, 'bot_id' => getCurrentBotId()]);
+                $stmt->execute(['service_id' => $serviceId, 'bot_id' => $primaryBotId]);
                 echo json_encode(['success' => true, 'message' => "Service {$serviceId} added to recommended"]);
             }
         } catch (Exception $e) {
@@ -499,8 +532,8 @@ if ($route === '/services/recommended') {
         }
     } else { // GET
         try {
-            $stmt = $pdo->prepare('SELECT * FROM recommended_services WHERE bot_id = :bot_id ORDER BY id DESC');
-            $stmt->execute(['bot_id' => getCurrentBotId()]);
+            $stmt = $pdo->prepare('SELECT * FROM recommended_services WHERE bot_id = :bot_id OR bot_id IS NULL OR bot_id = "" ORDER BY id DESC');
+            $stmt->execute(['bot_id' => $primaryBotId]);
             $rows = $stmt->fetchAll();
             echo json_encode(['success' => true, 'recommended' => $rows]);
         } catch (Exception $e) {

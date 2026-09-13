@@ -1,0 +1,572 @@
+-
+basic focus:tma template, automatic-regestration, chapa implementation, realtime interacions
+basik skills: react, typescript, node, php, sql
+ai recipes: prompt generation, documentation generation, rocket-link generation
+
+------use this for new reseller
+const PLATFORM_CONFIG = {
+    // Platform Name & Unique Identifier Slug
+    platformName: "Paxyoo Platform",
+    platformSlug: "paxyoo_platform",
+
+    // Render API Bearer Token
+    renderApiKey: "rnd_jGiasP5mGeM1P9sHBUzjUpamjy1o",
+
+    // Active Database Credentials
+    dbConfig: {
+        host: "mysql-257083c1-abatejohannes-ad20.d.aivencloud.com",
+        port: 26020,
+        user: "avnadmin",
+        password: "AVNS_D2aSzhI2ObVlQ5HIOw2",
+        database: "defaultdb"
+    },
+
+    // Target Services (Add all client, server, admin, and bot microservices here)
+    targetServices: [
+        {
+            label: "HIS CLIENT client",
+            serviceName: "paxyoo",
+            serviceId: "srv-d8u2hq7avr4c73a6ug2g",
+            url: "https://paxyoo.onrender.com",
+            localFolder: "D:\\next\\apps\\mini-app"
+        },
+        {
+            label: "HIS CLIENT server",
+            serviceName: "back9090-1",
+            serviceId: "srv-d8kk5d7avr4c739jnob0",
+            url: "https://back9090-1.onrender.com",
+            localFolder: "D:\\next\\apps\\mini-app\\api"
+        },
+        {
+            label: "HIS ADMIN CLIENT",
+            serviceName: "mini-app-admin",
+            serviceId: "srv-d8u5550js32c739c3qmg",
+            url: "https://mini-app-admin.onrender.com",
+            localFolder: "D:\\next\\apps\\mini-app-admin"
+        },
+        {
+            label: "HIS ADMIN SERVER",
+            serviceName: "padmin121-1",
+            serviceId: "srv-da62fmmk1f9s738qt07g",
+            url: "https://padmin121-1.onrender.com",
+            localFolder: "D:\\next\\apps\\mini-app-admin\\server"
+        },
+        {
+            label: "ITS BOT",
+            serviceName: "pax_bot121",
+            serviceId: "srv-d8p7gl37uimc739tc680",
+            url: "https://pax-bot121.onrender.com",
+            localFolder: "D:\\next\\paxyo_bot"
+        }
+    ]
+};
+
+PAXYO-----------------------------/goal
+Please execute a complete Autonomous Fix, Push, & Live Deployment Verification for the following issue:
+
+ISSUE / TASK:
+[Describe your issue here, e.g., "The admin dashboard is showing 500 error when clicking on orders"]
+
+MANDATORY WORKFLOW RULES:
+1. CONTEXT & KI CHECK: Review the Paxyoo Platform Master Knowledge Base (KI) to identify the exact service, repository path, database credentials, and Git remote (`originn` for frontend mini-app-admin, `origin` for backend padmin121).
+2. DIAGNOSE & FIX: Inspect the exact code files causing the issue. Fix root causes cleanly without superficial workarounds.
+3. LOCAL SCRATCH TEST: Run a local scratch script or check to verify the fix directly against the live database or build before committing.
+4. GIT STAGE, COMMIT & PUSH: Stage changes in the correct target repository folder, create a descriptive commit, and push to both `main` and `master` branches of the target remote.
+5. LIVE RENDER AUDIT & REPEAT LOOP: Poll and verify the live Render service URL endpoints (`https://padmin121-1.onrender.com` or `https://mini-app-admin.onrender.com`). If any endpoint fails, automatically extract the error, fix it, push again, and re-verify until 100% of live endpoints return HTTP 200 OK.
+
+ZIVIOP-----------------------------
+Please execute a complete Autonomous Fix, Push, & Live Deployment Verification for the following issue:
+
+ISSUE / TASK:
+[Describe your issue here, e.g., "The admin dashboard is showing 500 error when clicking on orders"]
+
+MANDATORY WORKFLOW RULES:
+1. CONTEXT & KI CHECK: Review the ziviop Platform Master Knowledge Base (KI) to identify the exact service, repository path, database credentials, and Git remote (`origin` for frontend abiyadmin, `client` for backend abiyadminback34).
+2. DIAGNOSE & FIX: Inspect the exact code files causing the issue. Fix root causes cleanly without superficial workarounds.
+3. LOCAL SCRATCH TEST: Run a local scratch script or check to verify the fix directly against the live database or build before committing.
+4. GIT STAGE, COMMIT & PUSH: Stage changes in the correct target repository folder, create a descriptive commit, and push to both `main` and `master` branches of the target remote.
+5. LIVE RENDER AUDIT & REPEAT LOOP: Poll and verify the live Render service URL endpoints (`https://abiyadminback34.onrender.com` or `https://abiyadmin.onrender.com`). If any endpoint fails, automatically extract the error, fix it, push again, and re-verify until 100% of live endpoints return HTTP 200 OK.
+
+
+PRIMORE-----------------------------
+Please execute a complete Autonomous Fix, Push, & Live Deployment Verification for the following issue:
+
+ISSUE / TASK:
+[Describe your issue here, e.g., "The admin dashboard is showing 500 error when clicking on orders"]
+
+MANDATORY WORKFLOW RULES:
+1. CONTEXT & KI CHECK: Review the primore Platform Master Knowledge Base (KI) to identify the exact service, repository path, database credentials, and Git remote (`originb` for frontend primore_admin, `originc` for backend primore_admin_server).
+2. DIAGNOSE & FIX: Inspect the exact code files causing the issue. Fix root causes cleanly without superficial workarounds.
+3. LOCAL SCRATCH TEST: Run a local scratch script or check to verify the fix directly against the live database or build before committing.
+4. GIT STAGE, COMMIT & PUSH: Stage changes in the correct target repository folder, create a descriptive commit, and push to both `main` and `master` branches of the target remote.
+5. LIVE RENDER AUDIT & REPEAT LOOP: Poll and verify the live Render service URL endpoints (`https://primore-admin-server.onrender.com` or `https://primore-admin.onrender.com`). If any endpoint fails, automatically extract the error, fix it, push again, and re-verify until 100% of live endpoints return HTTP 200 OK.
+
+
+PAXYO ADMIN-PRIMORE(RESLLER)-----------------------------
+Please execute a complete Autonomous Fix, Push, & Live Deployment Verification for the following issue:
+
+ISSUE / TASK:
+[Describe your issue here, e.g., "The admin dashboard is showing 500 error when clicking on orders"]
+
+MANDATORY WORKFLOW RULES FOR PAXYO ADMIN:
+1. CONTEXT & KI CHECK: Review the Paxyoo Platform Master Knowledge Base (KI) to identify the exact service, repository path, database credentials, and Git remote (`originn` for frontend mini-app-admin, `origin` for backend padmin121).
+C:\Users\TEMP.DESKTOP-C3T8TRH.003\.gemini\antigravity-ide\knowledge\paxyoo_platform_knowledge
+2. DIAGNOSE & FIX: Inspect the exact code files causing the issue. Fix root causes cleanly without superficial workarounds.
+3. LOCAL SCRATCH TEST: Run a local scratch script or check to verify the fix directly against the live database or build before committing.
+4. GIT STAGE, COMMIT & PUSH: Stage changes in the correct target repository folder, create a descriptive commit, and push to both `main` and `master` branches of the target remote.
+5. LIVE RENDER AUDIT & REPEAT LOOP: Poll and verify the live Render service URL endpoints (`https://padmin121-1.onrender.com` or `https://mini-app-admin.onrender.com`). If any endpoint fails, automatically extract the error, fix it, push again, and re-verify until 100% of live endpoints return HTTP 200 OK.
+
+MANDATORY WORKFLOW RULES PRIMORE ADMIN:
+1. CONTEXT & KI CHECK: Review the primore Platform Master Knowledge Base (KI) to identify the exact service, repository path, database credentials, and Git remote (`originb` for frontend primore_admin, `originc` for backend primore_admin_server).
+C:\Users\TEMP.DESKTOP-C3T8TRH.003\.gemini\antigravity-ide\knowledge\primora_platform_knowledge
+
+2. DIAGNOSE & FIX: Inspect the exact code files causing the issue. Fix root causes cleanly without superficial workarounds.
+3. LOCAL SCRATCH TEST: Run a local scratch script or check to verify the fix directly against the live database or build before committing.
+4. GIT STAGE, COMMIT & PUSH: Stage changes in the correct target repository folder, create a descriptive commit, and push to both `main` and `master` branches of the target remote.
+5. LIVE RENDER AUDIT & REPEAT LOOP: Poll and verify the live Render service URL endpoints (`https://primore-admin-server.onrender.com` or `https://primore-admin.onrender.com`). If any endpoint fails, automatically extract the error, fix it, push again, and re-verify until 100% of live endpoints return HTTP 200 OK.
+
+_________________________________________
+# Skeleton Preloader & Real-Time Background Hydration Plan
+
+Implement animated skeleton preloaders, instant database rate-change detection, and granular background sync indicators across `primore_client` so that when users open the app or search services (e.g. "2720"), cached UI displays instantly while skeleton preloaders clearly signal which specific data sections (Wallet Balance, Rate per 1000, Services Catalog, Orders History, Deposits, Alerts) are actively updating in real-time from the database.
+
+---
+
+## Architecture & Visual Skeleton Hierarchy
+
+```
+[Phase 1: Instant Display (0ms)]
+ └─► Hydrate UI from localStorage cache (Services, Settings, User Profile)
+ └─► Immediately remove global app blocker so user can navigate tabs freely
+
+[Phase 2: Critical Financial, Catalog & Multiplier Sync (Background + Skeleton Indicator)]
+ ├─► 1. User Auth & Wallet Balance (/balance)
+ │      └─► Displays shimmering BadgeSkeleton on header balance while querying DB
+ ├─► 2. Live Services, Rates & Custom Pricing (/services?refresh=1)
+ │      ├─► Displays ShimmerCard & ShimmerRow skeletons over service lists
+ │      └─► Displays TextSkeleton over "Rate per 1000" in ServiceModal, SearchModal, SearchPanel & OrderPage
+ └─► 3. Global App Settings (/app/settings?refresh=1)
+        ├─► Detects rateMultiplier changes from database in real-time
+        └─► Triggers instant queryClient.invalidateQueries(['services']) to force fresh rate calculation & skeleton display
+
+[Phase 3: User History & Deferred Activity Sync (Background + Skeleton Indicator)]
+ ├─► 4. Orders List & Upstream Status Check (/orders/list, /orders/status)
+ │      └─► Displays TableRowSkeleton list in Orders tab while syncing provider statuses
+ ├─► 5. Deposit Transactions History (/deposits)
+ │      └─► Displays ShimmerList skeleton in Deposit tab while loading history
+ └─► 6. Notifications & Unread Alerts (/app/alerts)
+        └─► Displays BadgePulse on bell icon & ShimmerList in alerts modal
+```
+
+---
+
+## User Review Required
+
+> [!IMPORTANT]
+> - **Non-Blocking UI**: Skeleton preloaders only overlay or replace specific un-hydrated data fields (such as Rate per 1000 and Wallet Balance), ensuring users can still click tabs, open search, or fill order forms without interruption.
+> - **Instant DB Change Detection**: Reduced React Query `staleTime` from 5 minutes to **3 seconds** (`3000ms`) and enabled instant cache invalidation so rate changes made in `@primore_admin` call the skeleton loader on the very first search/click without needing multiple refreshes.
+
+---
+
+## Proposed Changes
+
+### 1. State Management, Query Hooks & Cache Invalidation
+
+#### [MODIFY] [AppContext.tsx](file:///d:/next/primora/primore_client/src/context/AppContext.tsx)
+- Add granular sync tracking state:
+  - `isSyncingBalance: boolean`
+  - `isSyncingServices: boolean`
+  - `isSyncingOrders: boolean`
+  - `isSyncingDeposits: boolean`
+  - `isSyncingAlerts: boolean`
+- Update `loadData()` and background fetch methods (`refreshServices`, `refreshOrders`, `refreshDeposits`, `refreshAlerts`) to set corresponding sync flags `true` before fetching and `false` upon completion.
+- Add instant rate multiplier change detection: call `queryClient.invalidateQueries({ queryKey: ['services'] })` whenever `settings.rateMultiplier` updates from the database.
+
+#### [MODIFY] [useCategoryServices.ts](file:///d:/next/primora/primore_client/src/hooks/useCategoryServices.ts)
+- Reduce `staleTime` to **3 seconds** (`3000ms`).
+- Remove stale `placeholderData` fallback so `isFetching` state immediately triggers rate skeleton loaders upon database update.
+
+#### [MODIFY] [useAllServices.ts](file:///d:/next/primora/primore_client/src/hooks/useAllServices.ts)
+- Reduce `staleTime` to **3 seconds** (`3000ms`) and add `forceRefresh` support.
+
+---
+
+### 2. UI Skeleton Components
+
+#### [NEW] [SkeletonLoader.tsx](file:///d:/next/primora/primore_client/src/components/Skeleton/SkeletonLoader.tsx)
+- Create reusable skeleton preloader components:
+  - `BadgeSkeleton`: Compact pulsating shimmer placeholder for top header wallet balance.
+  - `TextSkeleton`: Inline text shimmer placeholder for service "Rate per 1000" fields.
+  - `CardSkeleton`: Grid card placeholder for top services and platform categories.
+  - `RowSkeleton`: List item placeholder for service selector dropdowns.
+  - `TableRowSkeleton`: Table row placeholder for Orders and Deposits history.
+
+#### [NEW] [SkeletonLoader.css](file:///d:/next/primora/primore_client/src/components/Skeleton/SkeletonLoader.css)
+- Implement smooth CSS keyframe animations (`@keyframes shimmer`) with translucent dark mode gradients.
+
+---
+
+### 3. Page & Modal Integrations
+
+#### [MODIFY] [GlobalHeader.tsx](file:///d:/next/primora/primore_client/src/components/GlobalHeader/GlobalHeader.tsx)
+- Display `BadgeSkeleton` in place of the ETB balance number when `isSyncingBalance` is `true`.
+
+#### [MODIFY] [ServiceModal.tsx](file:///d:/next/primora/primore_client/src/components/ServiceModal/ServiceModal.tsx)
+- Display `TextSkeleton` over `{formatETB(svc.rate)} / 1000` when `isSyncingServices || isFetching` is `true`.
+
+#### [MODIFY] [SearchModal.tsx](file:///d:/next/primora/primore_client/src/components/SearchModal/SearchModal.tsx)
+- Display `TextSkeleton` over item price tags while searching across all services (e.g. "2720").
+
+#### [MODIFY] [SearchPanel.tsx](file:///d:/next/primora/primore_client/src/components/SearchPanel/SearchPanel.tsx)
+- Display `TextSkeleton` over card price tags when searching.
+
+#### [MODIFY] [OrderPage.tsx](file:///d:/next/primora/primore_client/src/pages/OrderPage/OrderPage.tsx)
+- Render `TextSkeleton` on the "Rate per 1000" order detail row during real-time rate sync.
+
+#### [MODIFY] [OrderForm.tsx](file:///d:/next/primora/primore_client/src/components/OrderForm/OrderForm.tsx)
+- Render `TextSkeleton` on service rate cell subtitles.
+
+#### [MODIFY] [HistoryPage.tsx](file:///d:/next/primora/primore_client/src/pages/HistoryPage/HistoryPage.tsx)
+- Render 5 rows of `TableRowSkeleton` when `isSyncingOrders` is `true` and orders array is empty or updating.
+
+#### [MODIFY] [DepositPage.tsx](file:///d:/next/primora/primore_client/src/pages/DepositPage/DepositPage.tsx)
+- Render list of `TableRowSkeleton` items when `isSyncingDeposits` is `true`.
+
+---
+
+## Verification Plan
+
+### Automated Verification
+1. Run `cmd /c npm run build` in `d:\next\primora\primore_client` to verify zero TypeScript or Vite bundle compilation errors.
+
+### Manual Verification
+1. **Instant Launch & Balance Skeleton**: Open or refresh `primore_client`. Confirm the app loads instantly, showing `BadgeSkeleton` over the balance for ~300ms before displaying the live ETB balance.
+2. **Real-Time Rate Skeleton & DB Update Test**: Change profit margin in `@primore_admin`. Search "2720" or click a service button in `primore_client`. Confirm `TextSkeleton` appears instantly on the Rate per 1000 field on the very first try, then smoothly displays the newly calculated ETB price.
+3. **Orders & Deposit History Skeleton**: Navigate to History and Deposit tabs; confirm table row skeletons appear while background sync completes.
+
+
+___________________________________________________
+
+# Implementation Plan: Full-Screen Fixed Viewport Modal Integration Architecture
+
+This document provides a comprehensive technical reference and implementation plan for the **Social Network**, **Category**, and **Service Modals** in `primore_client`. It documents the architectural patterns, React Portals, background scroll locking (`useModalLock`), Telegram UI component integration, initial data hydration, dim faded divider styling, and thick skeleton preloader cards.
+
+---
+
+## 1. Executive Summary & Goals
+
+The objective of the modal system is to provide a seamless, high-performance, native Telegram Mini App experience when selecting social platforms, categories, or services.
+
+### Core Principles
+1. **Identical Twin Design**: All modals (`SearchModal`, `CategoryModal`, `ServiceModal`) share 100% consistent UX, layout structure, header design, and item card aesthetics.
+2. **Viewport Stacking Context Isolation**: Uses React Portals (`createPortal(..., document.body)`) to escape parent `.scroll-wrapper` transform constraints, guaranteeing full-screen fixed placement at viewport top (0,0) regardless of page scroll position.
+3. **Total Background Scroll Lock**: Implements `useModalLock` to freeze `.scroll-wrapper`, `document.body`, and `document.documentElement` scrolling and touch interactions while any modal is mounted.
+4. **Instant Data Hydration**: Loads and displays all categories/services immediately upon opening without requiring user search text.
+5. **Thick Skeleton Preloaders**: Renders 68px tall modern card skeletons (`.skeleton-modal-card`) during background sync for bold visual feedback.
+6. **Subtle Faded Dividers**: Overrides `@telegram-apps/telegram-ui` internal border variables (`--tgui--divider`, `--tgui--outline`) to `rgba(255, 255, 255, 0.03)` for dark-mode harmonious list separators.
+
+---
+
+## 2. Architecture & Structural Diagram
+
+```
+[Main Application View / OrderPage]
+ └─► User clicks Platform Card / Category Selector / Service Button / Search Bar
+      │
+      ├─► Mounts Modal inside React Component Tree
+      │    │
+      │    ├─► [useModalLock Hook]
+      │    │    ├─► Disables overflowY & pointerEvents on .scroll-wrapper
+      │    │    ├─► Locks body & html overflow = 'hidden'
+      │    │    └─► Binds Telegram Native Back Button (showBackButton)
+      │    │
+      │    └─► [createPortal(ModalJSX, document.body)]
+      │         └─► Renders directly into <body> DOM Root (escapes transforms)
+      │              │
+      │              ├─► Full-Screen Fixed Container (100vw x 100dvh, zIndex: 999999)
+      │              ├─► Slide-Up Entrance Animation (slideUp 0.3s ease-out)
+      │              ├─► Telegram UI List & Section Components (<List>, <Section>)
+      │              ├─► Modal-Scoped Cyan Gradient Scrollbar (.custom-scrollbar)
+      │              └─► Faded Dim Separators (--tgui--divider: rgba(255,255,255,0.03))
+```
+
+---
+
+## 3. Component Specification & File Structure
+
+### A. Core Hooks & Utilities
+
+#### [NEW] [useModalLock.ts](file:///d:/next/primora/primore_client/src/hooks/useModalLock.ts)
+- **Purpose**: Handles background scroll prevention and Telegram SDK native back button lifecycle.
+- **Key Logic**:
+  - Finds all `.scroll-wrapper` DOM elements and sets `overflowY = 'hidden'` and `pointerEvents = 'none'`.
+  - Sets `document.body.style.overflow = 'hidden'` and `document.documentElement.style.overflow = 'hidden'`.
+  - Attaches `onBackButtonClick` to invoke `onClose()`.
+  - Restores all scroll wrappers and overflow styles on cleanup.
+
+---
+
+### B. Modal Components
+
+#### [MODIFY] [CategoryModal.tsx](file:///d:/next/primora/primore_client/src/components/CategoryModal/CategoryModal.tsx)
+- **Purpose**: Category selection modal for social platforms (YouTube, TikTok, Telegram, Instagram, Twitter/X, Facebook, Top Services).
+- **Features**:
+  - Uses `useModalLock(onClose)`.
+  - Wrapped in `createPortal(..., document.body)`.
+  - Renders `@telegram-apps/telegram-ui` `<List>` and `<Section header="...">`.
+  - Loads data immediately via `useCategories(platform)`.
+  - Renders 5 thick `.skeleton-modal-card` loaders during initial fetch.
+
+#### [MODIFY] [ServiceModal.tsx](file:///d:/next/primora/primore_client/src/components/ServiceModal/ServiceModal.tsx)
+- **Purpose**: Service selection modal for the chosen category.
+- **Features**:
+  - Uses `useModalLock(onClose)`.
+  - Wrapped in `createPortal(..., document.body)`.
+  - Renders `@telegram-apps/telegram-ui` `<List>`, `<Section header={category}>`, and items (`.modal-item`, `.modal-item-main`, `.modal-item-name`, `.modal-item-id`, `.modal-item-price`).
+  - Supports incremental batching (`BATCH_SIZE = 50`) with "Load more" button and infinite scroll trigger.
+  - Integrates `TextSkeleton` on rate-per-1000 prices during real-time rate multiplier hydration.
+
+#### [MODIFY] [SearchModal.tsx](file:///d:/next/primora/primore_client/src/components/SearchModal/SearchModal.tsx)
+- **Purpose**: Global search modal accessible from header search bar.
+- **Features**:
+  - Uses `useModalLock(onClose)`.
+  - Wrapped in `createPortal(..., document.body)`.
+  - Groups services by category using `Map<string, Service[]>`.
+  - Automatically detects social platform from category name on item click and navigates directly to order tab.
+
+---
+
+### C. Design System & CSS Styling
+
+#### [MODIFY] [index.css](file:///d:/next/primora/primore_client/src/index.css)
+- **Faded Dividers**:
+  ```css
+  :root, body, [class*="tgui-"] {
+    --tgui--divider: rgba(255, 255, 255, 0.03) !important;
+    --tgui--outline: rgba(255, 255, 255, 0.03) !important;
+  }
+  [class*="cell"]::after, [class*="section"]::after, .modal-item {
+    border-color: rgba(255, 255, 255, 0.03) !important;
+    opacity: 0.25 !important;
+  }
+  ```
+- **Modal-Scoped Scrollbar**:
+  ```css
+  .custom-scrollbar::-webkit-scrollbar { width:6px; }
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, var(--accent, #00f5d4), #00b4d8);
+    border-radius: 10px;
+  }
+  ```
+
+#### [MODIFY] [SkeletonLoader.css](file:///d:/next/primora/primore_client/src/components/Skeleton/SkeletonLoader.css)
+- **Thick Card Skeleton**:
+  ```css
+  .skeleton-modal-card {
+    width: 100%; height: 68px; border-radius: 12px; margin-bottom: 10px;
+    padding: 14px 16px; background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.04); display: flex;
+    flex-direction: column; justify-content: center; gap: 10px;
+  }
+  .skeleton-modal-bar-title { height: 20px; width: 75%; border-radius: 6px; }
+  .skeleton-modal-bar-sub { height: 14px; width: 45%; border-radius: 4px; opacity: 0.6; }
+  ```
+
+---
+
+## 4. Verification Plan
+
+### Automated Verification
+1. **Production Build**:
+   ```bash
+   cmd /c "node node_modules\vite\bin\vite.js build"
+   ```
+   Must pass with zero TypeScript errors or CSS syntax warnings.
+
+2. **Git Remote Sync**:
+   - Push to `origin main` (`abiyclient34.git`)
+   - Push to `origin-2 main` (`primora_client.git`)
+
+### Manual Verification Flow
+1. Open Telegram Mini App on mobile device or browser.
+2. Scroll down to the bottom of the main page (e.g. 500px down).
+3. Click any Social Network grid icon, Category selector, or Service button.
+4. Verify modal opens **at top (0,0) of the visible screen** covering 100% of viewport.
+5. Swiping/scrolling outside the modal is 100% frozen.
+6. Verify initial item list displays immediately without waiting for search input.
+7. Verify horizontal item divider lines are soft and faded (opacity 0.25).
+8. Verify skeleton preloader cards display as 68px thick cards.
+9. Press Telegram native top-left back button or close button; verify main page scroll position is preserved.
+
+__________________________________________________
+# Master Architecture & Implementation Plan: Unified Modal & Real-Time Hydration System
+
+This document unifies the **Full-Screen Fixed Viewport Modal Integration Architecture** with the **Stale-While-Revalidate (SWR) Real-Time Background Hydration & Skeleton Preloader System** for `primora_client`.
+
+---
+
+## 1. Vision & Architecture Overview
+
+The system delivers a 0ms instant-loading, high-performance Telegram Mini App UX. It guarantees zero initial modal latency (no 4-second skeleton wait), while ensuring that all live rates, pricing formulas, wallet balances, and service catalogs revalidate in real-time from the database.
+
+```
+[Phase 1: Instant Display (0ms Latency)]
+ ├─► Hydrate UI from localStorage & memory cache (Services, Settings, User Profile)
+ └─► Immediately remove global app blocker so user explores tabs freely
+
+[Phase 2: Stale-While-Revalidate (SWR) Background Real-Time Data Pipeline]
+ ├─► 1. Wallet Balance Sync (/balance)
+ │      └─► Displays shimmering BadgeSkeleton over top header balance while querying DB
+ ├─► 2. Live Services, Rates & Custom Pricing (/services?refresh=1)
+ │      ├─► Pre-fetches platform categories in background on app startup
+ │      ├─► Derives instant 0ms fallback lists for Category & Service Modals
+ │      └─► Displays TextSkeleton over "Rate per 1000" only when data is completely un-hydrated
+ └─► 3. Global App Settings Sync (/app/settings?refresh=1)
+        ├─► Real-time rateMultiplier & adminMargin change detection
+        └─► Triggers instant queryClient.invalidateQueries(['services']) to reflect updated ETB prices
+
+[Phase 3: Fixed Viewport Modals & Stacking Isolation]
+ ├─► React Portals (createPortal(..., document.body)) to escape parent scroll containers
+ ├─► Total Background Scroll Lock (useModalLock) to freeze document.body & scroll wrappers
+ ├─► Subtle Dim Separators (--tgui--divider: rgba(255, 255, 255, 0.03))
+ └─► Thick 68px Modern Card Skeletons (.skeleton-modal-card) during initial cold loads
+```
+
+---
+
+## 2. User Review Required
+
+> [!IMPORTANT]
+> - **Instant 0ms Modal Open**: All modals (`CategoryModal`, `ServiceModal`, `SearchModal`) open immediately without delay using in-memory derived data.
+> - **Stale-While-Revalidate (SWR)**: React Query automatically revalidates live DB rates in the background (`staleTime: 0`, `refetchOnMount: 'always'`), updating prices seamlessly without flashing full skeleton screens.
+> - **Non-Blocking UI & Granular Granularity**: Skeletons only appear on specific un-hydrated fields (such as Rate per 1000 or Wallet Balance), leaving the rest of the application completely interactive.
+
+---
+
+## 3. Proposed Changes
+
+### Component 1: Core State & Query Hooks
+
+#### [MODIFY] [AppContext.tsx](file:///d:/next/primora/primore_client/src/context/AppContext.tsx)
+- Maintain granular sync indicators (`isSyncingBalance`, `isSyncingServices`, `isSyncingOrders`, `isSyncingDeposits`, `isSyncingAlerts`).
+- On app launch (`loadData`), instantly hydrate `services` and `settings` from `localStorage`.
+- Execute background category pre-fetching for all social platforms (`telegram`, `instagram`, `tiktok`, `youtube`, `facebook`, `twitter`, `other`).
+- Trigger `queryClient.invalidateQueries({ queryKey: ['services'] })` whenever database settings change.
+
+#### [MODIFY] [useCategories.ts](file:///d:/next/primora/primore_client/src/hooks/useCategories.ts)
+- Implement SWR logic: derive instant `derivedFromServices` for 0ms initial render.
+- Set `staleTime: 0` and `refetchOnMount: 'always'` to fetch fresh categories from live DB in the background.
+
+#### [MODIFY] [useCategoryServices.ts](file:///d:/next/primora/primore_client/src/hooks/useCategoryServices.ts)
+- Implement SWR logic: derive instant `derivedServices` from in-memory `AppContext` services for 0ms modal open.
+- Set `staleTime: 0` and `refetchOnMount: 'always'` to pull latest pricing/margin updates from live API silently.
+
+#### [MODIFY] [useAllServices.ts](file:///d:/next/primora/primore_client/src/hooks/useAllServices.ts)
+- Use SWR pattern with `appServices` as `placeholderData` and `staleTime: 0` for real-time search revalidation.
+
+#### [MODIFY] [useModalLock.ts](file:///d:/next/primora/primore_client/src/hooks/useModalLock.ts)
+- Prevent background document/wrapper scrolling when any modal is mounted.
+
+---
+
+### Component 2: Modals & Design System
+
+#### [MODIFY] [CategoryModal.tsx](file:///d:/next/primora/primore_client/src/components/CategoryModal/CategoryModal.tsx)
+- Portaled to `document.body`.
+- Displays `derivedFromServices` instantly (0ms wait); shows `.skeleton-modal-card` only when categories array is empty.
+
+#### [MODIFY] [ServiceModal.tsx](file:///d:/next/primora/primore_client/src/components/ServiceModal/ServiceModal.tsx)
+- Portaled to `document.body`.
+- Displays `derivedServices` instantly (0ms wait); renders `TextSkeleton` on rate-per-1000 badges only when services array is empty.
+
+#### [MODIFY] [SearchModal.tsx](file:///d:/next/primora/primore_client/src/components/SearchModal/SearchModal.tsx)
+- Portaled to `document.body`.
+- Instant search across all pre-loaded services with SWR background sync.
+
+#### [MODIFY] [index.css](file:///d:/next/primora/primore_client/src/index.css)
+- Faded dim dividers: `--tgui--divider: rgba(255, 255, 255, 0.03) !important;`.
+- Cyan gradient modal scrollbar `.custom-scrollbar`.
+
+#### [MODIFY] [SkeletonLoader.tsx](file:///d:/next/primora/primore_client/src/components/Skeleton/SkeletonLoader.tsx) & [SkeletonLoader.css](file:///d:/next/primora/primore_client/src/components/Skeleton/SkeletonLoader.css)
+- Custom translucent dark mode shimmer animations (`BadgeSkeleton`, `TextSkeleton`, `.skeleton-modal-card`).
+
+---
+
+### Component 3: Page & Component Integrations
+
+#### [MODIFY] [GlobalHeader.tsx](file:///d:/next/primora/primore_client/src/components/GlobalHeader/GlobalHeader.tsx)
+- Render `BadgeSkeleton` over balance text when `isSyncingBalance` is true and balance is uninitialized.
+
+#### [MODIFY] [SearchPanel.tsx](file:///d:/next/primora/primore_client/src/components/SearchPanel/SearchPanel.tsx) & [OrderForm.tsx](file:///d:/next/primora/primore_client/src/components/OrderForm/OrderForm.tsx)
+- Render `TextSkeleton` on service rate badges during initial un-hydrated sync.
+
+#### [MODIFY] [OrderPage.tsx](file:///d:/next/primora/primore_client/src/pages/OrderPage/OrderPage.tsx)
+- Render `TextSkeleton` on Rate per 1000 calculation row during initial un-hydrated sync.
+
+---
+
+## 4. Verification Plan
+
+### Automated Verification
+1. **Bundle Build Audit**:
+   ```bash
+   cmd /c "npm run build"
+   ```
+   Must compile cleanly with zero TypeScript errors or broken imports.
+
+### Manual Verification
+1. **Instant Modal Open Test**: Tap any platform icon (Telegram, TikTok, YouTube). Confirm `CategoryModal` opens **instantly (0ms)** with no skeleton delay.
+2. **Instant Service Selector Test**: Tap any category. Confirm `ServiceModal` opens **instantly (0ms)** with pre-loaded services and formula-calculated rates.
+3. **Live DB Price Update Test**: Change profit margin in `@primore_admin`. Search "2720" or select service in `primora_client`. Confirm the rate updates seamlessly via SWR background revalidation.
+4. **Viewport & Scroll Lock Test**: Open modal while scrolled down 500px; confirm modal fills 100% viewport (0,0) and background scroll is completely locked.
+
+-------------------------------------------------------------------------
+
+-start frame = o.image(backgrond, background+place) + m.person
+-movment = m.video
+-lip sync = m.audio + movment
+motion, person or setup image, audio
+1) get the first frame of the motion you want(https://frameextractor.video/first-frame/)
+2) replace the person or enviroment then prepare image  (
+image 1(full person, cloth, pose, camera optical and angle) -->
+image 2(enviroment, enviroment color grading on person)  ==== for enviroment to crop https://www.iloveimg.com/crop-image
+image 1(full identity) --> image 2(cloth, scene, others) ==== for facial
+
+3) blend the motion to the prepared image
+4) add audio
+
+-using ag models (medium for custom prompt with goal, low for ease fix, hard/claude for compex implementation plan)
+-reading plan before any action so you will know the problem so you can help AI since you have more context and it may do things in wrong way
+-checking databasae and sql query or the api request if error presist
+-to follow up what fixed and what was the cause because the same thing tht triggered the casue could be in other place
+-do not put more than one remote on certain folder the ai will push to the wrong remote or could lag your process since ai is deploying to each remotes 
+- use "...." to check its track and the latest deploy on render are usually on top
+-you have to know every path you acheve your goal to fix bug or add feature thats why you have to read the implementation code and test node manualluy if the code didnt work at first  because AI  hullicinate and can do easy things in many ways that dont work and sometimes you have to deploy to github by youtrself too
+
+
+import { sendSmsEthiopia } from './lib/sms.js';
+
+async function runTest() {
+    console.log('--- TESTING SMSETHIOPIA DISPATCH FOR 0993960702 / 251993960702 ---');
+
+    const res2 = await sendSmsEthiopia({
+        phone: '251993960702',
+        text: 'Primora Reseller Withdrawal'
+    });
+    console.log('Result 2 (251993960702 input):', JSON.stringify(res2, null, 2));
+
+    process.exit(0);
+}
+
+runTest();
+
+{
+  "success": true,
+  "status_code": 200,
+  "data": {
+    "sent": true,
+    "id": 0,
+    "description": "Accepted for delivery"
+  },
+  "error": null
+}

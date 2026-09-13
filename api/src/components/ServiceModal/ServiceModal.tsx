@@ -6,6 +6,7 @@ import { formatETB } from '../../constants';
 import { useCategoryServices } from '../../hooks/useCategoryServices';
 import { useModalLock } from '../../hooks/useModalLock';
 import { ModalCardSkeleton } from '../Skeleton/SkeletonLoader';
+import { useApp } from '../../context/AppContext';
 
 interface Props {
     category: string;
@@ -18,6 +19,7 @@ const BATCH_SIZE = 50;
 
 export function ServiceModal({ category, recommendedIds, onSelect, onClose }: Props) {
     useModalLock();
+    const { discountPercent } = useApp();
     const [search, setSearch] = useState('');
     const deferredSearch = useDeferredValue(search);
     const [visibleCount, setVisibleCount] = useState(BATCH_SIZE);
@@ -185,10 +187,24 @@ export function ServiceModal({ category, recommendedIds, onSelect, onClose }: Pr
                                         <span style={{ fontWeight: '600', fontSize: '13px', color: 'var(--tg-theme-text-color, #fff)', lineHeight: '1.3', wordBreak: 'break-word' }}>
                                             {svc.name}
                                         </span>
-                                        <div className="svc-footer" style={{ fontSize: '11px', color: 'var(--tg-theme-hint-color)', marginTop: '2px' }}>
-                                            <span className="svc-price" style={{ color: '#00d68f', fontWeight: 'bold' }}>
-                                                {formatETB(svc.rate)} / 1000
-                                            </span>
+                                        <div className="svc-footer" style={{ fontSize: '11px', color: 'var(--tg-theme-hint-color)', marginTop: '2px', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '4px' }}>
+                                            {discountPercent > 0 ? (
+                                                <>
+                                                    <span style={{ textDecoration: 'line-through', opacity: 0.5, fontSize: '10px' }}>
+                                                        {formatETB(svc.rate)}
+                                                    </span>
+                                                    <span className="svc-price" style={{ color: '#00d68f', fontWeight: 'bold' }}>
+                                                        {formatETB(svc.rate * (1 - discountPercent / 100))} / 1000
+                                                    </span>
+                                                    <span style={{ background: 'rgba(34, 197, 94, 0.18)', color: '#4ade80', fontSize: '9px', padding: '1px 5px', borderRadius: '4px', fontWeight: 'bold' }}>
+                                                        {discountPercent}% OFF
+                                                    </span>
+                                                </>
+                                            ) : (
+                                                <span className="svc-price" style={{ color: '#00d68f', fontWeight: 'bold' }}>
+                                                    {formatETB(svc.rate)} / 1000
+                                                </span>
+                                            )}
                                             <span className="svc-limits"> | Min: {svc.min} | Max: {svc.max.toLocaleString()}</span>
                                         </div>
                                     </div>

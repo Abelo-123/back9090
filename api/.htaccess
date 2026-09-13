@@ -1,6 +1,8 @@
 <IfModule mod_rewrite.c>
   RewriteEngine On
+  RewriteBase /mini-app/
+  RewriteRule ^index\.html$ - [L]
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d
-  RewriteRule ^ index.php [QSA,L]
+  RewriteRule . /mini-app/index.html [L]
 </IfModule>

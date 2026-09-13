@@ -48,8 +48,8 @@ function getCurrentBotId($requestBotId = null) {
         return $_SERVER['HTTP_X_BOT_ID'];
     }
 
-    // 7. Last-resort: primary bot configured via BOT_TOKEN env var
-    return $primaryBotId;
+    // 7. Last-resort: primary bot configured via BOT_TOKEN env var or default primary bot ID
+    return !empty($primaryBotId) ? $primaryBotId : (getenv('BOT_ID') ?: '8958935808');
 }
 
 function getTelegramUser($initData) {
@@ -60,11 +60,24 @@ function getTelegramUser($initData) {
     }
 
     if (is_array($initData)) {
-        if (isset($initData['user']) && is_array($initData['user'])) {
-            return $initData['user'];
+        if (isset($initData['user'])) {
+            if (is_array($initData['user'])) {
+                return $initData['user'];
+            } elseif (is_string($initData['user'])) {
+                $decoded = json_decode($initData['user'], true);
+                if (!$decoded) $decoded = json_decode(urldecode($initData['user']), true);
+                if (!$decoded) $decoded = json_decode(urldecode(urldecode($initData['user'])), true);
+                if ($decoded) return $decoded;
+            }
         }
         if (isset($initData['id'])) {
             return $initData;
+        }
+        if (isset($initData['user_id'])) {
+            return ['id' => $initData['user_id']];
+        }
+        if (isset($initData['tg_id'])) {
+            return ['id' => $initData['tg_id']];
         }
         return null;
     }
@@ -79,10 +92,18 @@ function getTelegramUser($initData) {
         $hash      = isset($params['hash'])      ? $params['hash']             : null;
         $signature = isset($params['signature']) ? $params['signature']        : null; // saved BEFORE unset
         $userStr   = isset($params['user'])      ? $params['user']             : null;
-        $userData  = $userStr                    ? json_decode($userStr, true) : null;
 
-        if (!$userData && $userStr) {
-            $userData = json_decode(urldecode($userStr), true);
+        $userData = null;
+        if (is_array($userStr)) {
+            $userData = $userStr;
+        } elseif (is_string($userStr)) {
+            $userData = json_decode($userStr, true);
+            if (!$userData) {
+                $userData = json_decode(urldecode($userStr), true);
+            }
+            if (!$userData) {
+                $userData = json_decode(urldecode(urldecode($userStr)), true);
+            }
         }
 
         if (!$hash) {

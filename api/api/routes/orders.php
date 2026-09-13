@@ -13,7 +13,11 @@ require_once __DIR__ . '/services.php'; // For getCachedData and fetchUpstreamSe
 function getAuthUserIdFromRequest($requestData) {
     $initData = isset($requestData['initData']) ? $requestData['initData'] : '';
     if (empty($initData)) {
-        if (isset($_SERVER['HTTP_AUTHORIZATION'])) {
+        if (isset($_GET['initData']) && !empty($_GET['initData'])) {
+            $initData = $_GET['initData'];
+        } elseif (isset($_POST['initData']) && !empty($_POST['initData'])) {
+            $initData = $_POST['initData'];
+        } elseif (isset($_SERVER['HTTP_AUTHORIZATION'])) {
             $initData = str_replace('Bearer ', '', $_SERVER['HTTP_AUTHORIZATION']);
         } elseif (isset($_SERVER['HTTP_X_TELEGRAM_INIT_DATA'])) {
             $initData = $_SERVER['HTTP_X_TELEGRAM_INIT_DATA'];
@@ -25,8 +29,14 @@ function getAuthUserIdFromRequest($requestData) {
         if (is_array($initData)) {
             if (isset($initData['user']['id'])) {
                 $tgId = (string)$initData['user']['id'];
+            } elseif (isset($initData['user']) && (is_numeric($initData['user']) || is_string($initData['user']))) {
+                $tgId = (string)$initData['user'];
             } elseif (isset($initData['id'])) {
                 $tgId = (string)$initData['id'];
+            } elseif (isset($initData['user_id'])) {
+                $tgId = (string)$initData['user_id'];
+            } elseif (isset($initData['tg_id'])) {
+                $tgId = (string)$initData['tg_id'];
             }
         } elseif (is_string($initData)) {
             $tgId = getTelegramUserId($initData);

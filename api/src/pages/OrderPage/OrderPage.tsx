@@ -16,7 +16,7 @@ export function OrderPage() {
         user, refreshOrders,
         recommendedIds, selectedPlatform, selectedCategory, selectedService,
         setSelectedPlatform, setSelectedCategory, setSelectedService,
-        showToast, discountPercent, setBalance
+        showToast, discountPercent, holidayName, setBalance
     } = appContext;
 
     const [showCategoryModal, setShowCategoryModal] = useState(false);
@@ -57,6 +57,11 @@ export function OrderPage() {
         }
         return parseInt(quantity, 10) || 0;
     }, [selectedService, quantity, comments, showComments]);
+
+    const originalCharge = useMemo(() => {
+        if (!selectedService || effectiveQuantity <= 0) return 0;
+        return (effectiveQuantity / 1000) * selectedService.rate;
+    }, [selectedService, effectiveQuantity]);
 
     const totalCharge = useMemo(() => {
         if (!selectedService || effectiveQuantity <= 0) return 0;
@@ -222,6 +227,70 @@ export function OrderPage() {
         <div className="order-page-wrapper">
             <NewsTicker />
             
+            {/* ─── Active Holiday Discount Hero Banner ─── */}
+            {(discountPercent > 0 || holidayName) && (
+                <div style={{
+                    background: 'linear-gradient(135deg, rgba(99, 102, 241, 0.35), rgba(168, 85, 247, 0.3), rgba(236, 72, 153, 0.25))',
+                    border: '1px solid rgba(168, 85, 247, 0.5)',
+                    borderRadius: '16px',
+                    padding: '18px 20px',
+                    margin: '12px 16px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '12px',
+                    position: 'relative',
+                    overflow: 'hidden',
+                    boxShadow: '0 8px 32px rgba(99, 102, 241, 0.25), inset 0 1px 1px rgba(255, 255, 255, 0.25)',
+                    backdropFilter: 'blur(10px)',
+                }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+                            <div style={{
+                                width: '48px',
+                                height: '48px',
+                                borderRadius: '14px',
+                                background: 'linear-gradient(135deg, #6366f1, #a855f7)',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                fontSize: '26px',
+                                boxShadow: '0 4px 14px rgba(99, 102, 241, 0.4)',
+                                flexShrink: 0
+                            }}>🎉</div>
+                            <div>
+                                <div style={{ fontSize: '11px', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.08em', color: '#c084fc' }}>
+                                    CURRENTLY ACTIVE PROMOTION
+                                </div>
+                                <h3 style={{ fontSize: '17px', fontWeight: '800', margin: '2px 0 0 0', color: '#ffffff', lineHeight: 1.2 }}>
+                                    {holidayName || 'Special Holiday Discount'}
+                                </h3>
+                            </div>
+                        </div>
+
+                        {discountPercent > 0 && (
+                            <div style={{
+                                background: 'linear-gradient(135deg, #22c55e, #16a34a)',
+                                color: '#ffffff',
+                                padding: '6px 14px',
+                                borderRadius: '12px',
+                                fontSize: '15px',
+                                fontWeight: '900',
+                                boxShadow: '0 4px 14px rgba(34, 197, 94, 0.35)',
+                                whiteSpace: 'nowrap',
+                                flexShrink: 0
+                            }}>
+                                🔥 {discountPercent}% OFF
+                            </div>
+                        )}
+                    </div>
+
+                    <div style={{ fontSize: '12.5px', color: 'rgba(255, 255, 255, 0.85)', lineHeight: '1.4', background: 'rgba(0,0,0,0.2)', padding: '8px 12px', borderRadius: '10px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <span>✨</span>
+                        <span>Promotional prices are automatically discounted across all services below!</span>
+                    </div>
+                </div>
+            )}
+
             {/* ─── Phone Verification Banner ─── */}
             {!user?.phone_verified && (
                 <div style={{
@@ -364,9 +433,34 @@ export function OrderPage() {
                         </div>
                         <div className="order-details-card__row">
                             <span>Rate per 1000</span>
-                            <span className="bold highlight">
-                                {formatETB(selectedService.rate)}
-                            </span>
+                            <div style={{ textAlign: 'right' }}>
+                                {discountPercent > 0 ? (
+                                    <>
+                                        <span style={{ textDecoration: 'line-through', opacity: 0.5, fontSize: '12px', marginRight: '6px' }}>
+                                            {formatETB(selectedService.rate)}
+                                        </span>
+                                        <span className="bold highlight" style={{ color: '#00d68f', fontSize: '15px' }}>
+                                            {formatETB(selectedService.rate * (1 - discountPercent / 100))}
+                                        </span>
+                                        <span style={{
+                                            display: 'inline-block',
+                                            marginLeft: '6px',
+                                            background: 'rgba(34, 197, 94, 0.15)',
+                                            color: '#4ade80',
+                                            fontSize: '10px',
+                                            padding: '1px 6px',
+                                            borderRadius: '4px',
+                                            fontWeight: 'bold'
+                                        }}>
+                                            {discountPercent}% OFF
+                                        </span>
+                                    </>
+                                ) : (
+                                    <span className="bold highlight">
+                                        {formatETB(selectedService.rate)}
+                                    </span>
+                                )}
+                            </div>
                         </div>
                     </div>
 
@@ -448,10 +542,24 @@ export function OrderPage() {
 
 
                     <div className="order-total-card">
-                        <span>Total Charge</span>
-                        <span className="order-total-card__amount">
-                            {Number(totalCharge).toFixed(4)} ETB
-                        </span>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                            <span>Total Charge</span>
+                            {discountPercent > 0 && originalCharge > 0 && (
+                                <span style={{ fontSize: '11px', color: '#4ade80', fontWeight: 'bold' }}>
+                                    🎉 Saved {Number(originalCharge - totalCharge).toFixed(2)} ETB ({discountPercent}% OFF)
+                                </span>
+                            )}
+                        </div>
+                        <div style={{ textAlign: 'right', display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
+                            {discountPercent > 0 && originalCharge > 0 && (
+                                <span style={{ textDecoration: 'line-through', opacity: 0.5, fontSize: '12px', color: 'var(--tg-theme-text-color)' }}>
+                                    {Number(originalCharge).toFixed(2)} ETB
+                                </span>
+                            )}
+                            <span className="order-total-card__amount">
+                                {Number(totalCharge).toFixed(4)} ETB
+                            </span>
+                        </div>
                     </div>
 
                     <Button
