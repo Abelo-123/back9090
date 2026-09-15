@@ -1,89 +1,22 @@
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Deposit Complete</title>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
-    <script src="https://telegram.org/js/telegram-web-app.js"></script>
-    <style>
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
-        body {
-            font-family: 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            background: #0a0a0f;
-            color: #ffffff;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            min-height: 100vh;
-            margin: 0;
-            padding: 24px;
-        }
-        .container {
-            background: rgba(255, 255, 255, 0.03);
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            border-radius: 24px;
-            padding: 40px 24px;
-            width: 100%;
-            max-width: 400px;
-            text-align: center;
-            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
-            backdrop-filter: blur(10px);
-        }
-        .icon-wrapper {
-            width: 72px;
-            height: 72px;
-            border-radius: 50%;
-            background: rgba(0, 210, 106, 0.1);
-            border: 2px solid rgba(0, 210, 106, 0.3);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 32px;
-            margin: 0 auto 24px;
-        }
-        h2 {
-            font-size: 22px;
-            font-weight: 700;
-            margin-bottom: 12px;
-            color: #ffffff;
-        }
-        p {
-            font-size: 14px;
-            color: #a5a5b0;
-            line-height: 1.5;
-            margin-bottom: 28px;
-        }
-        .btn {
-            display: inline-block;
-            width: 100%;
-            padding: 16px;
-            background: #007aff;
-            color: white;
-            border: none;
-            border-radius: 14px;
-            font-weight: 600;
-            font-size: 16px;
-            cursor: pointer;
-            text-decoration: none;
-        }
-    </style>
+    <title>Redirecting...</title>
 </head>
-<body>
-    <div class="container">
-        <div class="icon-wrapper">✓</div>
-        <h2>Payment Complete!</h2>
-        <p>Your deposit has been processed.<br>Closing checkout window...</p>
-        <button id="close-btn" class="btn" onclick="closeSheet()">Done / Return to Paxyo</button>
-    </div>
-
+<body style="background:#0a0a0f;margin:0;padding:0;">
     <script>
-        function closeSheet() {
-            // 1. Always attempt Telegram WebApp close API (closes in-app browser sheet overlay in Telegram)
+        (function() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const bot = urlParams.get('bot') || 'paxyo_bot';
+            const txRef = urlParams.get('tx_ref') || '';
+            
+            const tgAppUrl = "https://t.me/" + encodeURIComponent(bot) + "/app?startapp=deposit_success";
+            const tgDeepLink = "tg://resolve?domain=" + encodeURIComponent(bot) + "&startapp=deposit_success";
+            const tgBotUrl = "https://t.me/" + encodeURIComponent(bot) + "?startapp=deposit_success";
+
+            // 1. Try Telegram WebApp close API directly
             if (window.Telegram && window.Telegram.WebApp && typeof window.Telegram.WebApp.close === 'function') {
                 try {
                     window.Telegram.WebApp.ready();
@@ -91,26 +24,21 @@
                 } catch (e) {}
             }
 
-            // 2. Standard browser window close
+            // 2. Immediately trigger deep link redirect to jump straight to Telegram Mini App
             try {
-                window.close();
-            } catch (e) {}
-
-            // 3. Fallback: try top window close
-            try {
-                if (window.top) window.top.close();
-            } catch (e) {}
-        }
-
-        // Attempt automatic closure as soon as page loads
-        closeSheet();
-
-        // Retry auto-close after short delays to ensure sheet dismissal
-        setTimeout(closeSheet, 300);
-        setTimeout(closeSheet, 1000);
+                window.location.replace(tgAppUrl);
+            } catch (e) {
+                try {
+                    window.location.replace(tgDeepLink);
+                } catch (e2) {
+                    window.location.replace(tgBotUrl);
+                }
+            }
+        })();
     </script>
 </body>
 </html>
+
 
 
 
