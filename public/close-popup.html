@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Payment Status</title>
+    <title>Payment Successful</title>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
@@ -88,73 +88,35 @@
 <body>
     <div class="container">
         <div class="icon-wrapper">✓</div>
-        <h2>Payment Processed</h2>
-        <p id="status-message">Your payment transaction has been processed successfully!</p>
-        <a id="close-btn" class="btn" href="javascript:void(0)" onclick="handleClose(event)">Return to Telegram</a>
+        <h2>Deposit Processed!</h2>
+        <p id="status-message">Your payment has been completed.<br>Returning to Paxyo App...</p>
+        <button id="close-btn" class="btn" onclick="handleClose(event)">Close & Return to Paxyo</button>
     </div>
 
     <script>
-        const urlParams = new URLSearchParams(window.location.search);
-        const botUsername = urlParams.get('bot') || 'paxyo_bot';
-        
-        // Detect if we are inside native Telegram WebApp session
         const tgWebApp = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
-        const isRealTelegramApp = !!(tgWebApp && tgWebApp.initData && tgWebApp.initData.length > 0);
-
-        const statusMsg = document.getElementById('status-message');
-        const closeBtn = document.getElementById('close-btn');
-
-        const tgDeepLink = "tg://resolve?domain=" + encodeURIComponent(botUsername);
-        const tgWebLink = "https://t.me/" + encodeURIComponent(botUsername);
-
-        if (isRealTelegramApp) {
-            statusMsg.innerHTML = "Your payment transaction has been processed successfully.<br><br>You can now close this window to return to your app.";
-            closeBtn.innerText = "Close Window";
-            try {
-                tgWebApp.ready();
-            } catch (e) {}
-        } else {
-            statusMsg.innerHTML = "Your payment transaction has been processed successfully!<br><br>You can safely close this browser tab and return to Telegram.";
-            closeBtn.innerText = "Return to Telegram";
-            closeBtn.href = tgDeepLink;
-        }
 
         function handleClose(e) {
-            if (e && e.preventDefault && !isRealTelegramApp) {
-                // Allow default link navigation to tg:// link if in browser
-            }
+            if (e && e.preventDefault) e.preventDefault();
 
-            // 1. Try closing native WebApp if available inside real Telegram
-            if (isRealTelegramApp && tgWebApp) {
-                try {
-                    tgWebApp.close();
-                    return;
-                } catch (err) {
-                    console.error("Telegram WebApp close error:", err);
-                }
-            }
-
-            // 2. Try programmatically closing the window
+            // 1. Close in-app browser window
             try {
                 window.close();
             } catch (err) {}
 
-            // 3. Fallback: redirect to Telegram deep link or t.me URL
-            setTimeout(function() {
+            // 2. Fallback to Telegram WebApp close if available
+            if (tgWebApp) {
                 try {
-                    window.location.href = tgDeepLink;
-                } catch (err) {
-                    window.location.href = tgWebLink;
-                }
-            }, 100);
+                    tgWebApp.close();
+                } catch (err) {}
+            }
         }
 
-        // Auto-close attempt after 1.5s if inside Telegram Mini App
+        // Automatically attempt to close in-app popup window after 800ms
         setTimeout(function() {
-            if (isRealTelegramApp && tgWebApp) {
-                try { tgWebApp.close(); } catch(e) {}
-            }
-        }, 1500);
+            handleClose();
+        }, 800);
     </script>
 </body>
 </html>
+
