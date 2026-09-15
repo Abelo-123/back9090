@@ -40,32 +40,6 @@ export function DepositPage() {
 
     const balance = user?.balance ?? 0;
 
-    // ─── Refresh deposits & check return tx_ref on mount ────
-    useEffect(() => {
-        refreshDeposits().catch(() => { });
-
-        // Auto-detect returning from Chapa checkout redirect
-        try {
-            const urlParams = new URLSearchParams(window.location.search);
-            const txRefFromUrl = urlParams.get('tx_ref') || sessionStorage.getItem('pending_tx_ref');
-
-            if (txRefFromUrl) {
-                sessionStorage.removeItem('pending_tx_ref');
-                if (window.history && window.history.replaceState) {
-                    window.history.replaceState({}, document.title, window.location.pathname);
-                }
-                verifyDeposit(txRefFromUrl);
-            }
-        } catch (e) { }
-    }, [refreshDeposits, verifyDeposit]);
-
-    // Cleanup timer on unmount
-    useEffect(() => {
-        return () => {
-            if (timerRef.current) clearInterval(timerRef.current);
-        };
-    }, []);
-
     // ─── Verify deposit with retry (uses refs to avoid stale closures) ───
     const verifyDeposit = useCallback(async (txRef: string) => {
         if (!txRef) return;
@@ -225,6 +199,32 @@ export function DepositPage() {
         showToast('info', 'Payment not confirmed yet. If completed, your balance will update automatically.');
         setStep('amount');
     }, [setBalance, showToast, refreshDeposits, user]);
+
+    // ─── Refresh deposits & check return tx_ref on mount ────
+    useEffect(() => {
+        refreshDeposits().catch(() => { });
+
+        // Auto-detect returning from Chapa checkout redirect
+        try {
+            const urlParams = new URLSearchParams(window.location.search);
+            const txRefFromUrl = urlParams.get('tx_ref') || sessionStorage.getItem('pending_tx_ref');
+
+            if (txRefFromUrl) {
+                sessionStorage.removeItem('pending_tx_ref');
+                if (window.history && window.history.replaceState) {
+                    window.history.replaceState({}, document.title, window.location.pathname);
+                }
+                verifyDeposit(txRefFromUrl);
+            }
+        } catch (e) { }
+    }, [refreshDeposits, verifyDeposit]);
+
+    // Cleanup timer on unmount
+    useEffect(() => {
+        return () => {
+            if (timerRef.current) clearInterval(timerRef.current);
+        };
+    }, []);
 
     // ─── Start Redirect Payment (Modal/Overlay Link) ─────────
     const startRedirectPayment = useCallback(async (depositAmount: number) => {
