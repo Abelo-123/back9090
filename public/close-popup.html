@@ -3,41 +3,26 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Redirecting...</title>
+    <title>Returning to Paxyo...</title>
 </head>
-<body style="background:#0a0a0f;margin:0;padding:0;">
+<body style="background:#0a0a0f;margin:0;padding:0;color:#fff;display:flex;align-items:center;justify-content:center;height:100vh;font-family:sans-serif;">
+    <div style="text-align:center;">
+        <p style="font-size:16px;">Completing Deposit... Returning to Paxyo</p>
+    </div>
     <script>
         (function() {
             const urlParams = new URLSearchParams(window.location.search);
-            const bot = urlParams.get('bot') || 'paxyo_bot';
-            const txRef = urlParams.get('tx_ref') || '';
+            const txRef = urlParams.get('tx_ref') || urlParams.get('trx_ref') || '';
+            const appPath = window.location.pathname.replace(/close-popup\.html$/, '');
+            const targetUrl = window.location.origin + appPath + '?deposit_success=true&tx_ref=' + encodeURIComponent(txRef);
             
-            const tgAppUrl = "https://t.me/" + encodeURIComponent(bot) + "/app?startapp=deposit_success";
-            const tgDeepLink = "tg://resolve?domain=" + encodeURIComponent(bot) + "&startapp=deposit_success";
-            const tgBotUrl = "https://t.me/" + encodeURIComponent(bot) + "?startapp=deposit_success";
-
-            // 1. Try Telegram WebApp close API directly
-            if (window.Telegram && window.Telegram.WebApp && typeof window.Telegram.WebApp.close === 'function') {
-                try {
-                    window.Telegram.WebApp.ready();
-                    window.Telegram.WebApp.close();
-                } catch (e) {}
-            }
-
-            // 2. Immediately trigger deep link redirect to jump straight to Telegram Mini App
-            try {
-                window.location.replace(tgAppUrl);
-            } catch (e) {
-                try {
-                    window.location.replace(tgDeepLink);
-                } catch (e2) {
-                    window.location.replace(tgBotUrl);
-                }
-            }
+            // Instantly return to main Paxyo Mini App
+            window.location.replace(targetUrl);
         })();
     </script>
 </body>
 </html>
+
 
 
 
