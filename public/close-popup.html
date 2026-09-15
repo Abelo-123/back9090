@@ -3,15 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Payment Successful</title>
+    <title>Completing Deposit...</title>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
-    <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
         body {
             font-family: 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
             background: #0a0a0f;
@@ -20,103 +14,44 @@
             align-items: center;
             justify-content: center;
             min-height: 100vh;
+            margin: 0;
             padding: 24px;
-        }
-        .container {
-            background: rgba(255, 255, 255, 0.03);
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            border-radius: 24px;
-            padding: 40px 24px;
-            width: 100%;
-            max-width: 400px;
             text-align: center;
-            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
-            backdrop-filter: blur(10px);
         }
-        .icon-wrapper {
-            width: 72px;
-            height: 72px;
+        .spinner {
+            width: 44px;
+            height: 44px;
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            border-top: 4px solid #007aff;
             border-radius: 50%;
-            background: rgba(0, 210, 106, 0.1);
-            border: 2px solid rgba(0, 210, 106, 0.3);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 32px;
-            margin: 0 auto 24px;
-            animation: pulse 2s infinite;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto 16px;
         }
-        @keyframes pulse {
-            0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(0, 210, 106, 0.2); }
-            70% { transform: scale(1.05); box-shadow: 0 0 0 12px rgba(0, 210, 106, 0); }
-            100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(0, 210, 106, 0); }
-        }
-        h2 {
-            font-size: 24px;
-            font-weight: 700;
-            margin-bottom: 12px;
-            background: linear-gradient(135deg, #ffffff 0%, #a5a5b0 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-        p {
-            font-size: 15px;
-            color: #a5a5b0;
-            line-height: 1.6;
-            margin-bottom: 32px;
-        }
-        .btn {
-            display: inline-block;
-            width: 100%;
-            padding: 16px;
-            background: #007aff;
-            color: white;
-            border: none;
-            border-radius: 14px;
-            font-weight: 600;
-            font-size: 16px;
-            cursor: pointer;
-            text-decoration: none;
-            transition: background 0.2s;
-            box-shadow: 0 4px 15px rgba(0, 122, 255, 0.3);
-        }
-        .btn:hover {
-            background: #0063cc;
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
         }
     </style>
 </head>
 <body>
-    <div class="container">
-        <div class="icon-wrapper">✓</div>
-        <h2>Deposit Processed!</h2>
-        <p id="status-message">Your payment has been completed.<br>Returning to Paxyo App...</p>
-        <button id="close-btn" class="btn" onclick="handleClose(event)">Close & Return to Paxyo</button>
+    <div>
+        <div class="spinner"></div>
+        <h2 style="font-size: 20px; font-weight: 700; margin-bottom: 6px;">Deposit Completed!</h2>
+        <p style="color: #8e8e93; font-size: 14px;">Returning to Paxyo App...</p>
     </div>
 
     <script>
-        const tgWebApp = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
-
-        function handleClose(e) {
-            if (e && e.preventDefault) e.preventDefault();
-
-            // 1. Close in-app browser window
-            try {
-                window.close();
-            } catch (err) {}
-
-            // 2. Fallback to Telegram WebApp close if available
-            if (tgWebApp) {
-                try {
-                    tgWebApp.close();
-                } catch (err) {}
-            }
-        }
-
-        // Automatically attempt to close in-app popup window after 800ms
-        setTimeout(function() {
-            handleClose();
-        }, 800);
+        const urlParams = new URLSearchParams(window.location.search);
+        const txRef = urlParams.get('tx_ref') || urlParams.get('trx_ref') || '';
+        
+        // Target app URL (preserving root path + query params)
+        const currentPath = window.location.pathname.replace(/close-popup\.html$/, '');
+        const targetUrl = window.location.origin + currentPath + '?deposit_success=true&tx_ref=' + encodeURIComponent(txRef);
+        
+        // Instantly replace location to return to main Paxyo App
+        window.location.replace(targetUrl);
     </script>
 </body>
 </html>
+
 

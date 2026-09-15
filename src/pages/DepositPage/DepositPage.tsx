@@ -40,10 +40,24 @@ export function DepositPage() {
 
     const balance = user?.balance ?? 0;
 
-    // ─── Refresh deposits on mount ───────────────────────────
+    // ─── Refresh deposits & check return tx_ref on mount ────
     useEffect(() => {
         refreshDeposits().catch(() => { });
-    }, [refreshDeposits]);
+
+        // Auto-detect returning from Chapa checkout redirect
+        try {
+            const urlParams = new URLSearchParams(window.location.search);
+            const txRefFromUrl = urlParams.get('tx_ref') || sessionStorage.getItem('pending_tx_ref');
+
+            if (txRefFromUrl) {
+                sessionStorage.removeItem('pending_tx_ref');
+                if (window.history && window.history.replaceState) {
+                    window.history.replaceState({}, document.title, window.location.pathname);
+                }
+                verifyDeposit(txRefFromUrl);
+            }
+        } catch (e) { }
+    }, [refreshDeposits, verifyDeposit]);
 
     // Cleanup timer on unmount
     useEffect(() => {
@@ -225,7 +239,6 @@ export function DepositPage() {
             // Correctly resolve close-popup.html path relative to current URL
             const returnUrlObj = new URL('./close-popup.html', window.location.href);
             returnUrlObj.searchParams.set('bot', botUsername || 'paxyo_bot');
-            const returnUrl = returnUrlObj.href;
 
             const backendRes = await fetch(`${NODE_API_URL}/deposit`, {
                 method: 'POST',
@@ -234,7 +247,7 @@ export function DepositPage() {
                     amount: depositAmount,
                     initData,
                     user_id: userId,
-                    return_url: returnUrl,
+                    return_url: returnUrlObj.href,
                     bot_id: botId
                 }),
             });
@@ -243,14 +256,18 @@ export function DepositPage() {
             if (backendData.success && backendData.checkout_url) {
                 setCheckoutUrl(backendData.checkout_url);
 
+                if (backendData.tx_ref) {
+                    try {
+                        sessionStorage.setItem('pending_tx_ref', backendData.tx_ref);
+                        returnUrlObj.searchParams.set('tx_ref', backendData.tx_ref);
+                    } catch (e) { }
+                    verifyDeposit(backendData.tx_ref);
+                }
+
                 // Open link natively inside Telegram's closable in-app browser modal sheet
                 openLink(backendData.checkout_url);
 
                 showToast('success', 'Secure checkout opened! Checking status...');
-
-                if (backendData.tx_ref) {
-                    verifyDeposit(backendData.tx_ref);
-                }
             } else {
                 let errorMsg = 'Failed to initialize redirect payment';
                 if (backendData.error) {
