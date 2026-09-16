@@ -192,7 +192,7 @@ if ($route === '/app/auth') {
             error_log("[DEBUG Auth] Database insert complete. Triggering notifyNewUser...");
             // Notify Admin Bot Async/Parallel
             try {
-                notifyNewUser($tgId, $firstName);
+                notifyNewUser($tgId, $firstName, $username);
                 error_log("[DEBUG Auth] notifyNewUser called successfully");
             } catch (Exception $e) {
                 error_log("[DEBUG Auth ERROR] notifyNewUser failed: " . $e->getMessage());
@@ -204,12 +204,6 @@ if ($route === '/app/auth') {
             $user = $stmt->fetch();
         } else {
             error_log("[DEBUG Auth] User already exists in DB. Last login was: " . ($user['last_login'] ?? 'unknown'));
-            if (empty($user['last_login'])) {
-                try {
-                    notifyNewUser($tgId, $firstName);
-                    error_log("[DEBUG Auth] Triggered notifyNewUser for first-time Web App login");
-                } catch (Exception $e) {}
-            }
             // User exists, update referral code if missing
             $refCode = isset($user['referral_code']) ? $user['referral_code'] : null;
             if (empty($refCode)) {

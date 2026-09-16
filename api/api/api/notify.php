@@ -25,8 +25,8 @@ function sendNotification($type, $params) {
     return ['success' => true];
 }
 
-function notifyNewUser($uid, $uuid) {
-    return sendNotification('newuser', ['uid' => $uid, 'uuid' => $uuid]);
+function notifyNewUser($uid, $uuid, $username = '') {
+    return sendNotification('newuser', ['uid' => $uid, 'uuid' => $uuid, 'username' => $username]);
 }
 
 function notifyNewOrder($uid, $uuid, $service, $order, $amount, $panel = 'GodOfPanel', $pb = '0') {
