@@ -13,6 +13,8 @@ import {
 import * as api from '../api';
 import Swal from 'sweetalert2';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useAverageTimes } from '../hooks/useAverageTimes';
+import { getServiceAverageTime } from '../utils/averageTime';
 
 interface AppState {
     user: UserProfile | null;
@@ -124,6 +126,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         topServicesIds: '',
         botUsername: 'paxyo_bot',
     });
+
+    const { data: avgTimesMap = {} } = useAverageTimes();
 
     const refreshServices = useCallback(async () => {
         try {
@@ -561,14 +565,36 @@ export function AppProvider({ children }: { children: ReactNode }) {
         })();
     }, [isTelegramApp]);
 
+    const enrichedServices = useMemo(() => {
+        if (!services || services.length === 0) return [];
+        return services.map(s => {
+            const avgTime = getServiceAverageTime(s, avgTimesMap);
+            return {
+                ...s,
+                averageTime: avgTime,
+                average_time: avgTime,
+            };
+        });
+    }, [services, avgTimesMap]);
+
+    const enrichedSelectedService = useMemo(() => {
+        if (!selectedService) return null;
+        const avgTime = getServiceAverageTime(selectedService, avgTimesMap);
+        return {
+            ...selectedService,
+            averageTime: avgTime,
+            average_time: avgTime,
+        };
+    }, [selectedService, avgTimesMap]);
+
     const value = useMemo<AppContextType>(() => ({
         user,
         isTelegramApp,
-        services,
+        services: enrichedServices,
         recommendedIds,
         selectedPlatform,
         selectedCategory,
-        selectedService,
+        selectedService: enrichedSelectedService,
         orders,
         deposits,
         alerts,
@@ -605,8 +631,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         refreshDeposits,
         refreshAlerts,
     }), [
-        user, isTelegramApp, services, recommendedIds, selectedPlatform,
-        selectedCategory, selectedService, orders, deposits, alerts, chatMessages,
+        user, isTelegramApp, enrichedServices, recommendedIds, selectedPlatform,
+        selectedCategory, enrichedSelectedService, orders, deposits, alerts, chatMessages,
         settings, activeTab, toasts, isLoading, isSyncingBalance, isSyncingServices, unreadAlerts,
         handleSetActiveTab, handleSetSelectedPlatform, handleSetSelectedService,
         showToast, removeToast, refreshServices, refreshOrders, refreshDeposits, refreshAlerts, setBalance

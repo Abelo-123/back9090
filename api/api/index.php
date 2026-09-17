@@ -44,6 +44,13 @@ if (!$route) {
 // Clean trailing slashes
 $route = '/' . trim($route, '/');
 
+// Strip /api prefix if present (e.g. Render /api/list proxies)
+if (strpos($route, '/api/') === 0) {
+    $route = substr($route, 4); // strip '/api'
+} elseif ($route === '/api') {
+    $route = '/';
+}
+
 // Parse JSON request body
 $rawInput = file_get_contents('php://input');
 $requestData = json_decode($rawInput, true) ?: [];
@@ -113,7 +120,7 @@ if ($route === '/health' || $route === '/api/health') {
     exit;
 } elseif (strpos($route, '/app/') === 0 || $route === '/app') {
     require_once __DIR__ . '/routes/app.php';
-} elseif ($route === '/services' || $route === '/categories' || strpos($route, '/services/') === 0) {
+} elseif ($route === '/services' || $route === '/categories' || strpos($route, '/services/') === 0 || $route === '/average-times' || $route === '/godofpanel-average-times' || $route === '/gop-average-times') {
     require_once __DIR__ . '/routes/services.php';
 } elseif (
     strpos($route, '/orders/') === 0 || 

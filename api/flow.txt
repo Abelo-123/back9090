@@ -68,11 +68,24 @@ ISSUE / TASK:
 [Describe your issue here, e.g., "The admin dashboard is showing 500 error when clicking on orders"]
 
 MANDATORY WORKFLOW RULES:
-1. CONTEXT & KI CHECK: Review the Paxyoo Platform Master Knowledge Base (KI) to identify the exact service, repository path, database credentials, and Git remote (`originn` for frontend mini-app-admin, `origin` for backend padmin121).
+1. CONTEXT & GIT REMOTE CHECK: Review the Paxyoo Platform Master Knowledge Base (KI) to identify the exact target service, database credentials, repository folder, and Git remote name. Every folder on the platform contains its own Git repository with a specific remote name to prevent accidental deployments:
+   - `client-front` → Folder: `D:\next\apps\mini-app` (Client Web App)
+   - `client-back`  → Folder: `D:\next\apps\mini-app\api` (Client PHP Server)
+   - `admin-front`  → Folder: `D:\next\apps\mini-app-admin` (Admin Web App)
+   - `admin-back`   → Folder: `D:\next\apps\mini-app-admin\server` (Admin Node.js Server)
+   - `bot-back`     → Folder: `D:\next\paxyo_bot` (Telegram Bot Service)
+   ALWAYS execute `git remote -v` in the target folder to verify the active remote name before staging or pushing.
+
 2. DIAGNOSE & FIX: Inspect the exact code files causing the issue. Fix root causes cleanly without superficial workarounds.
-3. LOCAL SCRATCH TEST: Run a local scratch script or check to verify the fix directly against the live database or build before committing.
-4. GIT STAGE, COMMIT & PUSH: Stage changes in the correct target repository folder, create a descriptive commit, and push to both `main` and `master` branches of the target remote.
-5. LIVE RENDER AUDIT & REPEAT LOOP: Poll and verify the live Render service URL endpoints (`https://padmin121-1.onrender.com` or `https://mini-app-admin.onrender.com`). If any endpoint fails, automatically extract the error, fix it, push again, and re-verify until 100% of live endpoints return HTTP 200 OK.
+
+3. LOCAL SCRATCH TEST: Run a local scratch script or build check to verify the fix directly against the live database or local runtime environment before committing.
+
+4. GIT STAGE, COMMIT & VERIFIED REMOTE PUSH:
+   - CD into the target service folder.
+   - Run `git remote -v` to confirm the target remote (`client-front`, `client-back`, `admin-front`, `admin-back`, or `bot-back`).
+   - Stage changes, create a clear commit message, and push to both `main` and `master` branches of the target remote (e.g., `git push <target-remote> main` and `git push <target-remote> main:master`).
+
+5. LIVE RENDER AUDIT & REPEAT LOOP: Poll and verify the live Render service endpoints (`https://padmin121-1.onrender.com`, `https://mini-app-admin.onrender.com`, `https://back9090-1.onrender.com`, `https://paxyoo.onrender.com`, or `https://pax-bot121.onrender.com`). If any endpoint fails or errors, automatically extract the stack trace, fix it, push to the correct remote, and re-verify until 100% of live endpoints return HTTP 200 OK.
 
 ZIVIOP-----------------------------
 Please execute a complete Autonomous Fix, Push, & Live Deployment Verification for the following issue:
@@ -81,11 +94,24 @@ ISSUE / TASK:
 [Describe your issue here, e.g., "The admin dashboard is showing 500 error when clicking on orders"]
 
 MANDATORY WORKFLOW RULES:
-1. CONTEXT & KI CHECK: Review the ziviop Platform Master Knowledge Base (KI) to identify the exact service, repository path, database credentials, and Git remote (`origin` for frontend abiyadmin, `client` for backend abiyadminback34).
+1. CONTEXT & GIT REMOTE CHECK: Review the Ziviop Platform Master Knowledge Base (KI) to identify the exact target service, database credentials, repository folder, and Git remote configuration. Every service on the platform maps to a specific local workspace folder and Render target service:
+   - HIS CLIENT client (`abiyclient34`) → Folder: `D:\next\aiby_client` (Client Web App)
+   - HIS CLIENT server (`abiyback`)     → Folder: `D:\next\aiby_client\api` (Client Backend API)
+   - HIS ADMIN CLIENT (`abiyadmin`)     → Folder: `D:\next\aiby_client` (Admin Frontend App)
+   - HIS ADMIN SERVER (`abiyadminback34`) → Folder: `D:\next\abiy_admin\server` (Admin Backend Server)
+   - ITS BOT (`abiybot34`)               → Folder: `D:\next\aiby_bot` (Telegram Bot Service)
+   ALWAYS execute `git remote -v` in the target folder to verify the active remote name before staging or pushing.
+
 2. DIAGNOSE & FIX: Inspect the exact code files causing the issue. Fix root causes cleanly without superficial workarounds.
-3. LOCAL SCRATCH TEST: Run a local scratch script or check to verify the fix directly against the live database or build before committing.
-4. GIT STAGE, COMMIT & PUSH: Stage changes in the correct target repository folder, create a descriptive commit, and push to both `main` and `master` branches of the target remote.
-5. LIVE RENDER AUDIT & REPEAT LOOP: Poll and verify the live Render service URL endpoints (`https://abiyadminback34.onrender.com` or `https://abiyadmin.onrender.com`). If any endpoint fails, automatically extract the error, fix it, push again, and re-verify until 100% of live endpoints return HTTP 200 OK.
+
+3. LOCAL SCRATCH TEST: Run a local scratch script or build check to verify the fix directly against the live database or local runtime environment before committing.
+
+4. GIT STAGE, COMMIT & VERIFIED REMOTE PUSH:
+   - CD into the target service folder.
+   - Run `git remote -v` to confirm the target remote.
+   - Stage changes, create a clear commit message, and push to both `main` and `master` branches of the target remote (e.g., `git push <target-remote> main` and `git push <target-remote> main:master`).
+
+5. LIVE RENDER AUDIT & REPEAT LOOP: Poll and verify the live Render service endpoints (`https://abiyclient34.onrender.com`, `https://abiyback.onrender.com`, `https://abiyadmin.onrender.com`, `https://abiyadminback34.onrender.com`, or `https://abiybot34.onrender.com`). If any endpoint fails or errors, automatically extract the stack trace, fix it, push to the correct remote, and re-verify until 100% of live endpoints return HTTP 200 OK.
 
 
 PRIMORE-----------------------------
@@ -531,9 +557,11 @@ motion, person or setup image, audio
 image 1(full person, cloth, pose, camera optical and angle) -->
 image 2(enviroment, enviroment color grading on person)  ==== for enviroment to crop https://www.iloveimg.com/crop-image
 image 1(full identity) --> image 2(cloth, scene, others) ==== for facial
-
-3) blend the motion to the prepared image
-4) add audio
+3 trim the motion to 5 seconds check the height it must be 720 x 1280 crop it from https://www.onlineconverter.com/
+4) make github account and miora then make motion sync and for video miora 5 sec seedance 2 (motion swap, charac, swap), viggle (5 minmax trial),vibes, refsee/magichour.ai for lipsync/(image 2 refsee)(
+genery.io (search) -> shotdeck.com(better search) -> playphrase.me, googlelens search youtube link then clipscutter.com, search for youtube alternate scene to choose best video frame (no ad)
+use https://www.videoradius.com/tools/online-video-resizer to resize video so that miora will accept the motion videos, if rejected use inshot to crop video and kapwing fir iverlays
+5) add audio
 
 -using ag models (medium for custom prompt with goal, low for ease fix, hard/claude for compex implementation plan)
 -reading plan before any action so you will know the problem so you can help AI since you have more context and it may do things in wrong way
@@ -542,8 +570,9 @@ image 1(full identity) --> image 2(cloth, scene, others) ==== for facial
 -do not put more than one remote on certain folder the ai will push to the wrong remote or could lag your process since ai is deploying to each remotes 
 - use "...." to check its track and the latest deploy on render are usually on top
 -you have to know every path you acheve your goal to fix bug or add feature thats why you have to read the implementation code and test node manualluy if the code didnt work at first  because AI  hullicinate and can do easy things in many ways that dont work and sometimes you have to deploy to github by youtrself too
-
-
+-copy paste the implementation code if you want to have multiple platfrom the same feature
+-rename each remote so ai and u can track each deploy
+-make sure to use "specific maintennce mode" feature instead of deleting bots because ur creating new bot api
 import { sendSmsEthiopia } from './lib/sms.js';
 
 async function runTest() {
@@ -558,8 +587,7 @@ async function runTest() {
     process.exit(0);
 }
 
-runTest();
-
+runTest();,
 {
   "success": true,
   "status_code": 200,
@@ -570,3 +598,91 @@ runTest();
   },
   "error": null
 }
+
+
+# Manual Deposit Resolution — Admin Panel
+
+When Chapa glitches, pending deposits get stuck. This feature adds **Completed** and **Failed** action buttons on every `pending` deposit row in the admin panel, letting you manually credit or reject a payment.
+
+---
+
+## Proposed Changes
+
+### Backend — `abiyadminback34` (`d:\next\abiy_admin\server`)
+
+#### [MODIFY] [admin.js](file:///d:/next/abiy_admin/server/routes/admin.js)
+
+Add a new `POST /admin/deposits/resolve` endpoint (placed right after the existing `GET /admin/deposits` route at line ~338).
+
+**Logic for `action = 'completed'`:**
+1. Lock the deposit row (`FOR UPDATE`) inside a DB transaction
+2. Guard: if status is already `success` or `completed`, return `already_done`
+3. `UPDATE deposits SET status = 'success', completed_at = NOW()` for the deposit
+4. `UPDATE auth SET balance = balance + amount, last_deposit = NOW()` for the user
+5. Insert a `transactions` record (`type='deposit'`, `reference_type='admin_manual'`)
+6. Insert an `alerts` record → shown as an in-app notification to the user
+7. Call `notifyDeposit()` → notifies the Ziviop bot admin channel
+8. Commit → return `{ success: true, new_balance }`
+
+**Logic for `action = 'failed'`:**
+1. Lock the deposit row in a transaction
+2. Guard: if already resolved, return error
+3. `UPDATE deposits SET status = 'failed'`
+4. Commit → return `{ success: true }`
+5. No balance change, no notification to user
+
+**Endpoint spec:**
+```
+POST /api/admin/deposits/resolve
+Body: { deposit_id: number, action: 'completed' | 'failed' }
+Auth: Bearer <admin_token> (existing middleware)
+Response: { success: true, new_balance?: number, already_done?: boolean }
+```
+
+---
+
+### Frontend — `abiyadmin` (`d:\next\abiy_admin\src`)
+
+#### [MODIFY] [adminApi.ts](file:///d:/next/abiy_admin/src/adminApi.ts)
+
+Add a `resolveDeposit(depositId, action)` function that calls the new endpoint.
+
+#### [MODIFY] [DepositsPage.tsx](file:///d:/next/abiy_admin/src/pages/admin/DepositsPage.tsx)
+
+- Add an **Actions** column header to the table
+- For rows where `d.status === 'pending'`:
+  - Render a green ✅ **Completed** button and a red ❌ **Failed** button
+  - Clicking either shows a **confirmation modal** ("Are you sure? This will credit X ETB to the user.") before calling `resolveDeposit()`
+  - On success: show toast + **refresh the deposit list**
+- For non-pending rows: render `—` in the Actions column (no buttons)
+- Add an `actioning` loading state per deposit ID so individual rows show a spinner while the action is processing
+
+---
+
+## Verification Plan
+
+### Automated Check
+- Run `npm run build` in `d:\next\abiy_admin` — must pass TypeScript with zero errors
+
+### Live Endpoint Test (scratch script)
+- Run a scratch script against the live `abiyadminback34` server to:
+  1. Fetch a real pending deposit ID from the DB
+  2. POST to `/api/admin/deposits/resolve` with `action='failed'` — verify `{ success: true }`
+  3. Confirm deposit status changed in DB
+
+### Manual Visual Verification
+- Open `https://abiyadmin.onrender.com` → Deposits page
+- Filter to `pending` — confirm action buttons appear
+- Click **Completed** → confirm modal appears → confirm balance credited → user alert created
+- Click **Failed** → confirm no balance change
+
+### Git Push
+- Commit and push to `origin master` for the admin frontend
+- Commit and push to the server's git remote for the backend (`abiyadminback34`)
+
+--------------
+Live-action, cinematic, ultra-realistic candid late-night photography. The adult woman shown in <Picture 1> remains beside the refrigerated drink shelf, fully preserving her facial identity, hairstyle, off-shoulder gray sweatshirt, denim, body proportions, and the original convenience-store environment. The camera represents the point of view of a person standing directly in front of her. She turns slightly toward the shelf, securely wraps her fingers around a small chilled drink, and lifts it smoothly from the shelf. Keeping a firm, natural grip around the drink throughout the movement, she turns back toward the camera and makes gentle eye contact. Her expression softens into a subtle, affectionate smile. She then clearly reaches her arm forward toward the camera-side person, extending the drink directly toward the lens as an invitation to take it. Her hand travels noticeably closer to the camera until the firmly held drink and her fingers fill the near foreground, while her face remains visible behind them in soft focus. She holds the offering pose for the final moment, waiting for the camera-side person to accept it. Strong natural forward-reaching motion, realistic arm extension, stable finger placement, anatomically correct hand, five fingers, consistent drink shape, no slipping or changing grip. The camera gently pulls back with small amplitude at slow speed to accommodate her approaching hand. Shallow depth of field shifts naturally from her face toward the offered drink, with soft film grain, fluorescent halation, and a dreamy cyan-and-warm pastel palette. Continuous five-second single shot, no cuts, no dialogue, restrained emotional realism.
+
+overall_soundscape: A low refrigerator hum and faint fluorescent buzz fill the quiet convenience store. A soft plastic-and-glass shelf sound is heard as she takes the chilled drink, followed by the subtle rustle of her sweatshirt as she reaches forward.
+
+non_diegetic_music: Sparse felt-piano notes at a very slow tempo with a soft sustained analog-synth pad underneath. The music gently rises as she extends the drink, then fades softly while she waits.

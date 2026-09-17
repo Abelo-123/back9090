@@ -27,13 +27,13 @@ node D:\next\apps\mini-app\fetch_render_and_db.js
 
 ## 🏗️ PLATFORM ARCHITECTURE (5 ACTIVE SERVICES)
 
-| Role | Local Folder | Render URL | Entry File |
-|------|-------------|------------|------------|
-| **CLIENT app** | `D:\next\apps\mini-app` | https://paxyoo.onrender.com | `src/App.tsx` |
-| **CLIENT server** | `D:\next\apps\mini-app\api` | https://back9090-1.onrender.com | `api/index.php` |
-| **ADMIN app** | `D:\next\apps\mini-app-admin` | https://mini-app-admin.onrender.com | `src/App.tsx` |
-| **ADMIN server** | `D:\next\apps\mini-app-admin\server` | https://padmin121-1.onrender.com | `server/index.js` |
-| **BOT** | `D:\next\paxyo_bot` | https://pax-bot121.onrender.com | `bot.js` |
+| Role | Local Folder | Git Remote Name | Render URL | Entry File |
+|------|-------------|-----------------|------------|------------|
+| **CLIENT app** | `D:\next\apps\mini-app` | `client-front` | https://paxyoo.onrender.com | `src/App.tsx` |
+| **CLIENT server** | `D:\next\apps\mini-app\api` | `client-back` | https://back9090-1.onrender.com | `api/index.php` |
+| **ADMIN app** | `D:\next\apps\mini-app-admin` | `admin-front` | https://mini-app-admin.onrender.com | `src/App.tsx` |
+| **ADMIN server** | `D:\next\apps\mini-app-admin\server` | `admin-back` | https://padmin121-1.onrender.com | `server/index.js` |
+| **BOT** | `D:\next\paxyo_bot` | `bot-back` | https://pax-bot121.onrender.com | `bot.js` |
 
 **Database:** Aiven MySQL — `mysql-257083c1-abatejohannes-ad20.d.aivencloud.com:26020`
 **DB Name:** `defaultdb` | **User:** `avnadmin`
@@ -162,8 +162,14 @@ New feature or fix requested?
 
 ## 🌐 RENDER DEPLOYMENT & BRANCH MANAGEMENT RULES
 
+- **Verify Git Remote Name**: Each platform service has its own dedicated folder and custom git remote name. ALWAYS run `git remote -v` inside the specific service directory and verify the remote name before executing `git push`:
+  - `client-front` (`D:\next\apps\mini-app`)
+  - `client-back` (`D:\next\apps\mini-app\api`)
+  - `admin-front` (`D:\next\apps\mini-app-admin`)
+  - `admin-back` (`D:\next\apps\mini-app-admin\server`)
+  - `bot-back` (`D:\next\paxyo_bot`)
 - **Check Tracked Branch**: Verify which branch Render tracks for each service (see `DYNAMIC_ENV_DB_OVERVIEW.txt` or `curl` to Render API `GET /v1/services/{serviceId}`).
-- **Sync Main & Master**: If Render tracks `master`, push commits to both `main` and `master` (`git push origin main:master --force`) so Render detects new commits immediately.
+- **Sync Main & Master**: If Render tracks `master`, push commits to both `main` and `master` (`git push <remote-name> main:master --force`) so Render detects new commits immediately.
 - **Fix Build Failures**: If Render build fails, check `package.json` for invalid JSON / Git conflict markers (`<<<<<<< HEAD`), syntax errors, or missing `Dockerfile`.
 - **Query Live Deploy Status**: Check live deploy status via Render API:
   `curl.exe -s -H "Authorization: Bearer rnd_jGiasP5mGeM1P9sHBUzjUpamjy1o" "https://api.render.com/v1/services/{serviceId}/deploys?limit=1"`

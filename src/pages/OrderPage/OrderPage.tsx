@@ -432,6 +432,12 @@ export function OrderPage() {
                             <span className="bold">{selectedService.max.toLocaleString()}</span>
                         </div>
                         <div className="order-details-card__row">
+                            <span>Average Time</span>
+                            <span className="bold highlight" style={{ color: '#00d68f' }}>
+                                {selectedService.averageTime || selectedService.average_time || 'Not specified'}
+                            </span>
+                        </div>
+                        <div className="order-details-card__row">
                             <span>Rate per 1000</span>
                             <div style={{ textAlign: 'right' }}>
                                 {discountPercent > 0 ? (

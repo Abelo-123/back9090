@@ -14,9 +14,18 @@ interface Props {
 
 export function SearchModal({ onClose }: Props) {
     useModalLock();
-    const { setSelectedPlatform, setSelectedCategory, setSelectedService, setActiveTab } = useApp();
+    const { setSelectedPlatform, setSelectedCategory, setSelectedService, setActiveTab, discountPercent } = useApp();
     const [search, setSearch] = useState('');
     const { data: services = [], isLoading } = useAllServices();
+
+    const [recentSearches, setRecentSearches] = useState<Service[]>(() => {
+        try {
+            const saved = localStorage.getItem('paxyo_recent_searches');
+            return saved ? JSON.parse(saved) : [];
+        } catch (e) {
+            return [];
+        }
+    });
 
     useEffect(() => {
         try {
@@ -53,7 +62,40 @@ export function SearchModal({ onClose }: Props) {
         return map;
     }, [results]);
 
+    const saveRecentSearch = (service: Service) => {
+        try {
+            setRecentSearches(prev => {
+                const filtered = prev.filter(s => String(s.id) !== String(service.id));
+                const updated = [service, ...filtered].slice(0, 10);
+                localStorage.setItem('paxyo_recent_searches', JSON.stringify(updated));
+                return updated;
+            });
+        } catch (e) {
+            console.error('Failed to save recent search', e);
+        }
+    };
+
+    const handleRemoveRecentSearch = (e: React.MouseEvent, serviceId: string | number) => {
+        e.stopPropagation();
+        setRecentSearches(prev => {
+            const updated = prev.filter(s => String(s.id) !== String(serviceId));
+            try {
+                localStorage.setItem('paxyo_recent_searches', JSON.stringify(updated));
+            } catch (err) {}
+            return updated;
+        });
+    };
+
+    const handleClearAllRecent = () => {
+        setRecentSearches([]);
+        try {
+            localStorage.removeItem('paxyo_recent_searches');
+        } catch (e) {}
+    };
+
     const handleSelectSearchResult = (service: Service) => {
+        saveRecentSearch(service);
+
         const textToCheck = (service.category + " " + service.name).toLowerCase();
         
         let network: SocialPlatform = 'other';
@@ -138,7 +180,81 @@ export function SearchModal({ onClose }: Props) {
                             ))}
                         </Section>
                     ) : search.trim() === '' ? (
-                        <Placeholder description="Start typing to search" />
+                        recentSearches.length > 0 ? (
+                            <Section
+                                header={
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', paddingRight: '4px' }}>
+                                        <span style={{ fontWeight: 600, fontSize: '14px' }}>Recent Searches</span>
+                                        <button
+                                            onClick={handleClearAllRecent}
+                                            style={{
+                                                background: 'none',
+                                                border: 'none',
+                                                color: 'var(--tg-theme-link-color, #2481cc)',
+                                                cursor: 'pointer',
+                                                fontSize: '13px',
+                                                fontWeight: 500
+                                            }}
+                                        >
+                                            Clear All
+                                        </button>
+                                    </div>
+                                }
+                            >
+                                {recentSearches.map(svc => (
+                                    <div
+                                        key={svc.id}
+                                        className="modal-item"
+                                        onClick={() => handleSelectSearchResult(svc)}
+                                        style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer' }}
+                                    >
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1, minWidth: 0 }}>
+                                            <span style={{ opacity: 0.5, fontSize: '14px' }}>🕒</span>
+                                            <div className="modal-item-main" style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                                <div className="modal-item-name">{svc.name}</div>
+                                                <div style={{ fontSize: '11px', marginTop: '2px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                                    <span style={{ color: 'var(--tg-theme-link-color, #2481cc)', fontWeight: 600 }}>ID: {svc.id}</span>
+                                                    {svc.category && (
+                                                        <>
+                                                            <span style={{ opacity: 0.4 }}>•</span>
+                                                            <span style={{ opacity: 0.6 }}>{svc.category}</span>
+                                                        </>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+                                            <div className="modal-item-id" style={{ color: 'var(--tg-theme-link-color, #2481cc)', fontWeight: 600 }}>ID: {svc.id}</div>
+                                            {discountPercent > 0 ? (
+                                                <div className="modal-item-price" style={{ color: '#00d68f', fontWeight: 'bold' }}>
+                                                    <span style={{ textDecoration: 'line-through', opacity: 0.5, fontSize: '10px', marginRight: '4px', color: 'var(--tg-theme-text-color)' }}>{formatETB(svc.rate)}</span>
+                                                    {formatETB(svc.rate * (1 - discountPercent / 100))} <span style={{ fontSize: '10px', opacity: 0.8 }}>/1000</span>
+                                                </div>
+                                            ) : (
+                                                <div className="modal-item-price">{formatETB(svc.rate)} <span style={{ fontSize: '10px', opacity: 0.8 }}>/1000</span></div>
+                                            )}
+                                            <button
+                                                onClick={(e) => handleRemoveRecentSearch(e, svc.id)}
+                                                style={{
+                                                    background: 'none',
+                                                    border: 'none',
+                                                    color: 'var(--tg-theme-hint-color, #999)',
+                                                    cursor: 'pointer',
+                                                    padding: '4px 6px',
+                                                    fontSize: '14px',
+                                                    lineHeight: 1
+                                                }}
+                                                title="Remove search"
+                                            >
+                                                ✕
+                                            </button>
+                                        </div>
+                                    </div>
+                                ))}
+                            </Section>
+                        ) : (
+                            <Placeholder description="Start typing to search" />
+                        )
                     ) : results.length === 0 ? (
                         <Placeholder description="No services match your search" />
                     ) : (
@@ -154,7 +270,14 @@ export function SearchModal({ onClose }: Props) {
                                             <div className="modal-item-name">{svc.name}</div>
                                         </div>
                                         <div className="modal-item-id">ID: {svc.id}</div>
-                                        <div className="modal-item-price">{formatETB(svc.rate)} <span style={{ fontSize: '10px', opacity: 0.8 }}>/1000</span></div>
+                                        {discountPercent > 0 ? (
+                                            <div className="modal-item-price" style={{ color: '#00d68f', fontWeight: 'bold' }}>
+                                                <span style={{ textDecoration: 'line-through', opacity: 0.5, fontSize: '10px', marginRight: '4px', color: 'var(--tg-theme-text-color)' }}>{formatETB(svc.rate)}</span>
+                                                {formatETB(svc.rate * (1 - discountPercent / 100))} <span style={{ fontSize: '10px', opacity: 0.8 }}>/1000</span>
+                                            </div>
+                                        ) : (
+                                            <div className="modal-item-price">{formatETB(svc.rate)} <span style={{ fontSize: '10px', opacity: 0.8 }}>/1000</span></div>
+                                        )}
                                     </div>
                                 ))}
                             </Section>

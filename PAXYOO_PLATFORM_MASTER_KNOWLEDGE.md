@@ -1,6 +1,6 @@
 # PAXYOO PLATFORM — MASTER KNOWLEDGE BASE
 
-> **Generated at:** 2026-09-05T18:20:48.876Z
+> **Generated at:** 2026-09-13T10:03:11.812Z
 
 ## 1. SERVICES & ARCHITECTURE
 
@@ -17,7 +17,7 @@
 ```text
 ================================================================================
 PAXYOO PLATFORM DIAGNOSTIC OVERVIEW
-Generated at: 2026-09-05T18:20:48.859Z
+Generated at: 2026-09-13T10:03:11.801Z
 ================================================================================
 
 SYSTEM ARCHITECTURE & ACTIVE TARGET SERVICES (5):
@@ -162,7 +162,7 @@ CREATE TABLE "alerts" (
 )
 ------------------------------------------------------------
 
-TABLE: auth (Row Count: 126)
+TABLE: auth (Row Count: 135)
 CREATE TABLE "auth" (
   "tg_id" bigint NOT NULL,
   "username" varchar(255) COLLATE utf8mb4_general_ci DEFAULT NULL,
@@ -195,7 +195,7 @@ CREATE TABLE "auth" (
 )
 ------------------------------------------------------------
 
-TABLE: broadcast_messages (Row Count: 2164)
+TABLE: broadcast_messages (Row Count: 2294)
 CREATE TABLE "broadcast_messages" (
   "id" int NOT NULL AUTO_INCREMENT,
   "broadcast_id" int NOT NULL,
@@ -215,7 +215,7 @@ CREATE TABLE "broadcast_messages" (
 )
 ------------------------------------------------------------
 
-TABLE: broadcasts (Row Count: 16)
+TABLE: broadcasts (Row Count: 17)
 CREATE TABLE "broadcasts" (
   "id" int NOT NULL AUTO_INCREMENT,
   "message" text NOT NULL,
@@ -240,7 +240,7 @@ CREATE TABLE "chat_messages" (
 )
 ------------------------------------------------------------
 
-TABLE: deposits (Row Count: 465)
+TABLE: deposits (Row Count: 486)
 CREATE TABLE "deposits" (
   "id" int NOT NULL AUTO_INCREMENT,
   "user_id" bigint NOT NULL,
@@ -262,7 +262,7 @@ CREATE TABLE "deposits" (
 )
 ------------------------------------------------------------
 
-TABLE: holidays (Row Count: 0)
+TABLE: holidays (Row Count: 15)
 CREATE TABLE "holidays" (
   "id" int NOT NULL AUTO_INCREMENT,
   "name" varchar(255) COLLATE utf8mb4_general_ci NOT NULL,
@@ -270,12 +270,15 @@ CREATE TABLE "holidays" (
   "status" varchar(50) COLLATE utf8mb4_general_ci DEFAULT 'inactive',
   "start_date" date DEFAULT NULL,
   "end_date" date DEFAULT NULL,
+  "category" varchar(50) COLLATE utf8mb4_general_ci DEFAULT 'custom',
+  "is_recurring" tinyint DEFAULT '1',
+  "description" text COLLATE utf8mb4_general_ci,
   PRIMARY KEY ("id"),
   KEY "idx_holidays_status" ("status")
 )
 ------------------------------------------------------------
 
-TABLE: orders (Row Count: 361)
+TABLE: orders (Row Count: 458)
 CREATE TABLE "orders" (
   "id" int NOT NULL AUTO_INCREMENT,
   "user_id" bigint NOT NULL,
@@ -300,7 +303,7 @@ CREATE TABLE "orders" (
 )
 ------------------------------------------------------------
 
-TABLE: otp_verifications (Row Count: 18)
+TABLE: otp_verifications (Row Count: 19)
 CREATE TABLE "otp_verifications" (
   "id" int NOT NULL AUTO_INCREMENT,
   "tg_id" varchar(50) NOT NULL,
@@ -352,7 +355,7 @@ CREATE TABLE "reseller_deposits" (
 )
 ------------------------------------------------------------
 
-TABLE: reseller_withdrawal_requests (Row Count: 17)
+TABLE: reseller_withdrawal_requests (Row Count: 59)
 CREATE TABLE "reseller_withdrawal_requests" (
   "id" int NOT NULL AUTO_INCREMENT,
   "reseller_id" varchar(100) NOT NULL,
@@ -412,7 +415,7 @@ CREATE TABLE "services" (
 )
 ------------------------------------------------------------
 
-TABLE: settings (Row Count: 13)
+TABLE: settings (Row Count: 15)
 CREATE TABLE "settings" (
   "setting_key" varchar(255) NOT NULL,
   "setting_value" text,
@@ -421,7 +424,7 @@ CREATE TABLE "settings" (
 )
 ------------------------------------------------------------
 
-TABLE: transactions (Row Count: 735)
+TABLE: transactions (Row Count: 816)
 CREATE TABLE "transactions" (
   "id" int unsigned NOT NULL AUTO_INCREMENT,
   "user_id" bigint NOT NULL COMMENT 'tg_id from auth table',
@@ -441,7 +444,7 @@ CREATE TABLE "transactions" (
 )
 ------------------------------------------------------------
 
-TABLE: user_alerts (Row Count: 11)
+TABLE: user_alerts (Row Count: 13)
 CREATE TABLE "user_alerts" (
   "id" int NOT NULL AUTO_INCREMENT,
   "user_id" bigint NOT NULL,

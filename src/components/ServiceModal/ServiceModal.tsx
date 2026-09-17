@@ -206,6 +206,11 @@ export function ServiceModal({ category, recommendedIds, onSelect, onClose }: Pr
                                                 </span>
                                             )}
                                             <span className="svc-limits"> | Min: {svc.min} | Max: {svc.max.toLocaleString()}</span>
+                                            {(svc.averageTime || svc.average_time) && (
+                                                <span style={{ background: 'rgba(124, 92, 252, 0.12)', color: 'var(--accent, #a855f7)', fontSize: '10px', padding: '1px 6px', borderRadius: '4px', fontWeight: 'bold' }}>
+                                                    ⏱️ {svc.averageTime || svc.average_time}
+                                                </span>
+                                            )}
                                         </div>
                                     </div>
                                 </div>
