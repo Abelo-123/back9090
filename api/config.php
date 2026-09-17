@@ -118,8 +118,7 @@ if ($botToken && strpos($botToken, ':') !== false) {
     }
 }
 
-$gopApiKey = getEnvVar('GODOFPANEL_API_KEY', '7aed775ad8b88b50a1706db2f35c5eaf');
-$smmProviderUrl = getEnvVar('SMM_PROVIDER_URL', getEnvVar('PROVIDER_API_URL', 'https://godofpanel.com/api/v2'));
+$gopApiKey = getEnvVar('GODOFPANEL_API_KEY');
 $chapaSecretKey = getEnvVar('CHAPA_SECRET_KEY');
 if (!$chapaSecretKey || strpos($chapaSecretKey, 'tEs') !== false || strpos($chapaSecretKey, 'Mg2Kc') !== false) {
     $chapaSecretKey = 'CHASECK-WGUq6JVPIxSmjVSWTebh5UOOcshNscEd';

@@ -222,11 +222,15 @@ if ($route === '/orders/place' || $route === '/place') {
 
         $pdo->beginTransaction();
         
-        // 1. Get rate multiplier
-        $stmt = $pdo->prepare("SELECT setting_value FROM settings WHERE setting_key = 'rate_multiplier' AND setting_value IS NOT NULL AND setting_value != '' ORDER BY setting_key LIMIT 1");
+        // 1. Get rate multiplier AND discount_percent
+        $stmt = $pdo->prepare("SELECT setting_key, setting_value FROM settings WHERE setting_key IN ('rate_multiplier', 'discount_percent') AND setting_value IS NOT NULL AND setting_value != ''");
         $stmt->execute();
-        $row = $stmt->fetch();
-        $rateMultiplier = $row ? (float)$row['setting_value'] : 400.0;
+        $settingRows = [];
+        foreach ($stmt->fetchAll() as $r) {
+            $settingRows[$r['setting_key']] = $r['setting_value'];
+        }
+        $rateMultiplier = isset($settingRows['rate_multiplier']) ? (float)$settingRows['rate_multiplier'] : 400.0;
+        $discountPercent = isset($settingRows['discount_percent']) ? (float)$settingRows['discount_percent'] : 0.0;
 
         // 2. Lock user auth row to prevent race conditions
         $stmt = $pdo->prepare('SELECT * FROM auth WHERE tg_id = :tg_id FOR UPDATE');
@@ -283,7 +287,11 @@ if ($route === '/orders/place' || $route === '/place') {
             }
         }
 
-        $totalCostEtb = (float)number_format($finalRateEtb * ($quantity / 1000), 2, '.', '');
+        if ($discountPercent > 0 && $discountPercent < 100) {
+            $totalCostEtb = (float)number_format($finalRateEtb * ($quantity / 1000) * (1 - $discountPercent / 100), 2, '.', '');
+        } else {
+            $totalCostEtb = (float)number_format($finalRateEtb * ($quantity / 1000), 2, '.', '');
+        }
 
         if ((float)$user['balance'] < $totalCostEtb) {
             $pdo->rollBack();
