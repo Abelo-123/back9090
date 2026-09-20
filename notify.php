@@ -29,7 +29,7 @@ function notifyNewUser($uid, $uuid, $username = '') {
     return sendNotification('newuser', ['uid' => $uid, 'uuid' => $uuid, 'username' => $username]);
 }
 
-function notifyNewOrder($uid, $uuid, $service, $order, $amount, $panel = 'GodOfPanel', $pb = '0') {
+function notifyNewOrder($uid, $uuid, $service, $order, $amount, $panel = 'GodOfPanel', $pb = '0', $serviceId = 0, $quantity = 0, $username = '') {
     return sendNotification('neworder', [
         'uid' => $uid,
         'uuid' => $uuid,
@@ -37,7 +37,10 @@ function notifyNewOrder($uid, $uuid, $service, $order, $amount, $panel = 'GodOfP
         'order' => $order,
         'amount' => $amount,
         'panel' => $panel,
-        'pb' => $pb
+        'pb' => $pb,
+        'service_id' => $serviceId,
+        'quantity' => $quantity,
+        'username' => $username
     ]);
 }
 

@@ -378,8 +378,9 @@ if ($route === '/orders/place' || $route === '/place') {
 
         // 9. Webhook Notification
         try {
-            $displayName = !empty($user['username']) ? $user['username'] : (!empty($user['first_name']) ? $user['first_name'] : 'User');
-            notifyNewOrder($tgId, $displayName, $serviceData['name'], (string)$dbId, (string)$totalCostEtb, 'GodOfPanel', (string)$user['balance']);
+            $displayName = !empty($user['first_name']) ? $user['first_name'] : (!empty($user['username']) ? $user['username'] : 'User');
+            $userHandle = !empty($user['username']) ? $user['username'] : '';
+            notifyNewOrder($tgId, $displayName, $serviceData['name'], (string)$dbId, (string)$totalCostEtb, 'GodOfPanel', (string)$user['balance'], $serviceId, $quantity, $userHandle);
         } catch (Exception $e) {}
 
         echo json_encode([
