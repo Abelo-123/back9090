@@ -303,10 +303,10 @@ RULE 3: Avoid memory leaks in async
 | Role | Local Folder | Render URL | Main Files |
 |:---|:---|:---|:---|
 | **CLIENT app** | `D:\next\apps\mini-app` | https://paxyoo.onrender.com | `src/App.tsx`, `src/pages/` |
-| **CLIENT server** | `D:\next\apps\mini-app\api` | https://back9090-1.onrender.com | `api/index.php`, `api/routes/` |
+| **CLIENT server** | `D:\next\apps\mini-app\api` | https://back9090-adyx.onrender.com | `api/index.php`, `api/routes/` |
 | **ADMIN app** | `D:\next\apps\mini-app-admin` | https://mini-app-admin.onrender.com | `src/App.tsx`, `src/pages/` |
 | **ADMIN server** | `D:\next\apps\mini-app-admin\server` | https://padmin121-1.onrender.com | `server/index.js` |
-| **BOT** | `D:\next\paxyo_bot` | https://pax-bot121.onrender.com | `bot.js` |
+| **BOT** | `D:\next\paxyo_bot` | https://pax-bot121-tcqq.onrender.com | `bot.js` |
 
 ## 3.1 Multi-Bot & Database Rules (CRITICAL)
 
@@ -772,7 +772,7 @@ cd D:\next\paxyo_bot
 node bot.js          # Run Telegram Bot locally
 
 # PHP API (back9090-1.onrender.com)
-# Hosted on Render — test via https://back9090-1.onrender.com/[route]
+# Hosted on Render — test via https://back9090-adyx.onrender.com/[route]
 ```
 
 ## 7.2 5-Service Project Structure

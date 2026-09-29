@@ -14,7 +14,7 @@ SYSTEM ARCHITECTURE & ACTIVE TARGET SERVICES (EXACTLY 5):
 
 * HIS CLIENT server:
   Local Folder:   D:\next\apps\mini-app\api
-  Render URL:     https://back9090-1.onrender.com
+  Render URL:     https://back9090-adyx.onrender.com
   Render Service: back9090-1 (ID: srv-d8kk5d7avr4c739jnob0)
   Tracked Branch: master | Auto-Deploy: yes
   Latest Deploy:  Status=live | Commit=d99050e ("adsaasdasd43554")
@@ -35,7 +35,7 @@ SYSTEM ARCHITECTURE & ACTIVE TARGET SERVICES (EXACTLY 5):
 
 * ITS BOT:
   Local Folder:   D:\next\paxyo_bot
-  Render URL:     https://pax-bot121.onrender.com
+  Render URL:     https://pax-bot121-tcqq.onrender.com
   Render Service: pax_bot121 (ID: srv-d8p7gl37uimc739tc680)
   Tracked Branch: master | Auto-Deploy: yes
   Latest Deploy:  Status=live | Commit=0d53eb5 ("lloppl")
@@ -58,13 +58,13 @@ Environment Variables (8):
   DB_HOST = mysql-257083c1-abatejohannes-ad20.d.aivencloud.com
   CHAPA_SECRET_KEY = CHASECK-WGUq6JVPIxSmjVSWTebh5UOOcshNscEd
   VITE_CHAPA_PUBLIC_KEY = CHAPUBK-3fWBzd7CeuNFXJOotgRqcDkXeWz1OFrT
-  VITE_NODE_API_URL = https://back9090-1.onrender.com
+  VITE_NODE_API_URL = https://back9090-adyx.onrender.com
 ------------------------------------------------------------
 
 [HIS CLIENT server] -> back9090-1
 Service ID:     srv-d8kk5d7avr4c739jnob0
 Service Type:   web_service
-Render URL:     https://back9090-1.onrender.com
+Render URL:     https://back9090-adyx.onrender.com
 Tracked Branch: master | Auto-Deploy: yes
 Latest Deploy:  ID=dep-da6ocmon74is73fpb71g | Status=live | Commit=d99050e
 Environment Variables (10):
@@ -115,7 +115,7 @@ Environment Variables (14):
 [ITS BOT] -> pax_bot121
 Service ID:     srv-d8p7gl37uimc739tc680
 Service Type:   web_service
-Render URL:     https://pax-bot121.onrender.com
+Render URL:     https://pax-bot121-tcqq.onrender.com
 Tracked Branch: master | Auto-Deploy: yes
 Latest Deploy:  ID=dep-da6214mq1p3s73blc3c0 | Status=live | Commit=0d53eb5
 Environment Variables (5):

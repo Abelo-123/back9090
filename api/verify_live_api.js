@@ -1,9 +1,9 @@
 const testEndpoints = async () => {
     const urls = [
-        'https://back9090-1.onrender.com/list',
-        'https://back9090-1.onrender.com/orders/list',
-        'https://back9090-1.onrender.com/status',
-        'https://back9090-1.onrender.com/orders/status',
+        'https://back9090-adyx.onrender.com/list',
+        'https://back9090-adyx.onrender.com/orders/list',
+        'https://back9090-adyx.onrender.com/status',
+        'https://back9090-adyx.onrender.com/orders/status',
         'https://padmin121-1.onrender.com/api/list',
         'https://padmin121-1.onrender.com/api/orders/list',
         'https://padmin121-1.onrender.com/api/status',

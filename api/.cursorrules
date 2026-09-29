@@ -6,10 +6,10 @@ Regenerate it anytime with: node D:\next\apps\mini-app\fetch_render_and_db.js
 
 ARCHITECTURE (5 services):
 - CLIENT app  → D:\next\apps\mini-app          → https://paxyoo.onrender.com (React+Vite)
-- CLIENT API  → D:\next\apps\mini-app\api       → https://back9090-1.onrender.com (PHP)
+- CLIENT API  → D:\next\apps\mini-app\api       → https://back9090-adyx.onrender.com (PHP)
 - ADMIN app   → D:\next\apps\mini-app-admin     → https://mini-app-admin.onrender.com (React)
 - ADMIN API   → D:\next\apps\mini-app-admin\server → https://padmin121-1.onrender.com (Node)
-- BOT         → D:\next\paxyo_bot               → https://pax-bot121.onrender.com (Node)
+- BOT         → D:\next\paxyo_bot               → https://pax-bot121-tcqq.onrender.com (Node)
 
 DB: Aiven MySQL | host: mysql-257083c1-abatejohannes-ad20.d.aivencloud.com:26020 | db: defaultdb
 

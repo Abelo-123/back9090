@@ -5,10 +5,10 @@
 ## 1. SERVICES & ARCHITECTURE
 
 - **HIS CLIENT client**: `paxyoo` (`srv-d8u2hq7avr4c73a6ug2g`) - URL: https://paxyoo.onrender.com - Workspace: `D:\next\apps\mini-app`
-- **HIS CLIENT server**: `back9090-1` (`srv-d8kk5d7avr4c739jnob0`) - URL: https://back9090-1.onrender.com - Workspace: `D:\next\apps\mini-app\api`
+- **HIS CLIENT server**: `back9090-1` (`srv-d8kk5d7avr4c739jnob0`) - URL: https://back9090-adyx.onrender.com - Workspace: `D:\next\apps\mini-app\api`
 - **HIS ADMIN CLIENT**: `mini-app-admin` (`srv-d8u5550js32c739c3qmg`) - URL: https://mini-app-admin.onrender.com - Workspace: `D:\next\apps\mini-app-admin`
 - **HIS ADMIN SERVER**: `padmin121-1` (`srv-da62fmmk1f9s738qt07g`) - URL: https://padmin121-1.onrender.com - Workspace: `D:\next\apps\mini-app-admin\server`
-- **ITS BOT**: `pax_bot121` (`srv-d8p7gl37uimc739tc680`) - URL: https://pax-bot121.onrender.com - Workspace: `D:\next\paxyo_bot`
+- **ITS BOT**: `pax_bot121` (`srv-d8p7gl37uimc739tc680`) - URL: https://pax-bot121-tcqq.onrender.com - Workspace: `D:\next\paxyo_bot`
 
 ---
 
@@ -29,7 +29,7 @@ SYSTEM ARCHITECTURE & ACTIVE TARGET SERVICES (5):
 
 * HIS CLIENT server:
   Local Folder:   D:\next\apps\mini-app\api
-  Render URL:     https://back9090-1.onrender.com
+  Render URL:     https://back9090-adyx.onrender.com
   Render Service: back9090-1 (ID: srv-d8kk5d7avr4c739jnob0)
 
 * HIS ADMIN CLIENT:
@@ -44,7 +44,7 @@ SYSTEM ARCHITECTURE & ACTIVE TARGET SERVICES (5):
 
 * ITS BOT:
   Local Folder:   D:\next\paxyo_bot
-  Render URL:     https://pax-bot121.onrender.com
+  Render URL:     https://pax-bot121-tcqq.onrender.com
   Render Service: pax_bot121 (ID: srv-d8p7gl37uimc739tc680)
 
 ================================================================================
@@ -60,7 +60,7 @@ Environment Variables (8):
   DB_HOST = mysql-257083c1-abatejohannes-ad20.d.aivencloud.com
   CHAPA_SECRET_KEY = CHASECK-WGUq6JVPIxSmjVSWTebh5UOOcshNscEd
   VITE_CHAPA_PUBLIC_KEY = CHAPUBK-3fWBzd7CeuNFXJOotgRqcDkXeWz1OFrT
-  VITE_NODE_API_URL = https://back9090-1.onrender.com
+  VITE_NODE_API_URL = https://back9090-adyx.onrender.com
 ------------------------------------------------------------
 
 [HIS CLIENT server] -> back9090-1

@@ -8,7 +8,7 @@ require_once __DIR__ . '/auth.php';
 
 function sendNotification($type, $params) {
     $botId = getCurrentBotId();
-    $paxyoBotUrl = 'https://pax-bot121-1.onrender.com/api/sendToJohn';
+    $paxyoBotUrl = 'https://pax-bot121-tcqq.onrender.com/api/sendToJohn';
     $payload = array_merge(['type' => $type], $params);
     
     error_log("[DEBUG Notification] Preparing notification webhook payload: " . json_encode($payload));

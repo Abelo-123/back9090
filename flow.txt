@@ -34,7 +34,7 @@ const PLATFORM_CONFIG = {
             label: "HIS CLIENT server",
             serviceName: "back9090-1",
             serviceId: "srv-d8kk5d7avr4c739jnob0",
-            url: "https://back9090-1.onrender.com",
+            url: "https://back9090-adyx.onrender.com",
             localFolder: "D:\\next\\apps\\mini-app\\api"
         },
         {
@@ -55,7 +55,7 @@ const PLATFORM_CONFIG = {
             label: "ITS BOT",
             serviceName: "pax_bot121",
             serviceId: "srv-d8p7gl37uimc739tc680",
-            url: "https://pax-bot121.onrender.com",
+            url: "https://pax-bot121-tcqq.onrender.com",
             localFolder: "D:\\next\\paxyo_bot"
         }
     ]
@@ -85,7 +85,7 @@ MANDATORY WORKFLOW RULES:
    - Run `git remote -v` to confirm the target remote (`client-front`, `client-back`, `admin-front`, `admin-back`, or `bot-back`).
    - Stage changes, create a clear commit message, and push to both `main` and `master` branches of the target remote (e.g., `git push <target-remote> main` and `git push <target-remote> main:master`).
 
-5. LIVE RENDER AUDIT & REPEAT LOOP: Poll and verify the live Render service endpoints (`https://padmin121-1.onrender.com`, `https://mini-app-admin.onrender.com`, `https://back9090-1.onrender.com`, `https://paxyoo.onrender.com`, or `https://pax-bot121.onrender.com`). If any endpoint fails or errors, automatically extract the stack trace, fix it, push to the correct remote, and re-verify until 100% of live endpoints return HTTP 200 OK.
+5. LIVE RENDER AUDIT & REPEAT LOOP: Poll and verify the live Render service endpoints (`https://padmin121-1.onrender.com`, `https://mini-app-admin.onrender.com`, `https://back9090-adyx.onrender.com`, `https://paxyoo.onrender.com`, or `https://pax-bot121-tcqq.onrender.com`). If any endpoint fails or errors, automatically extract the stack trace, fix it, push to the correct remote, and re-verify until 100% of live endpoints return HTTP 200 OK.
 
 ZIVIOP-----------------------------
 Please execute a complete Autonomous Fix, Push, & Live Deployment Verification for the following issue:

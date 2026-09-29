@@ -12,7 +12,7 @@ SYSTEM ARCHITECTURE & ACTIVE TARGET SERVICES (5):
 
 * HIS CLIENT server:
   Local Folder:   D:\next\apps\mini-app\api
-  Render URL:     https://back9090-1.onrender.com
+  Render URL:     https://back9090-adyx.onrender.com
   Render Service: back9090-1 (ID: srv-d8kk5d7avr4c739jnob0)
 
 * HIS ADMIN CLIENT:
@@ -27,7 +27,7 @@ SYSTEM ARCHITECTURE & ACTIVE TARGET SERVICES (5):
 
 * ITS BOT:
   Local Folder:   D:\next\paxyo_bot
-  Render URL:     https://pax-bot121.onrender.com
+  Render URL:     https://pax-bot121-tcqq.onrender.com
   Render Service: pax_bot121 (ID: srv-d8p7gl37uimc739tc680)
 
 ================================================================================
@@ -43,7 +43,7 @@ Environment Variables (8):
   DB_HOST = mysql-257083c1-abatejohannes-ad20.d.aivencloud.com
   CHAPA_SECRET_KEY = CHASECK-WGUq6JVPIxSmjVSWTebh5UOOcshNscEd
   VITE_CHAPA_PUBLIC_KEY = CHAPUBK-3fWBzd7CeuNFXJOotgRqcDkXeWz1OFrT
-  VITE_NODE_API_URL = https://back9090-1.onrender.com
+  VITE_NODE_API_URL = https://back9090-adyx.onrender.com
 ------------------------------------------------------------
 
 [HIS CLIENT server] -> back9090-1

@@ -8,10 +8,10 @@ const RENDER_API_KEY = 'rnd_jGiasP5mGeM1P9sHBUzjUpamjy1o';
 // Exact 5 target services specified by user
 const EXACT_TARGET_SERVICES = [
     { label: 'HIS CLIENT client', serviceName: 'paxyoo', serviceId: 'srv-d8u2hq7avr4c73a6ug2g', url: 'https://paxyoo.onrender.com', localFolder: 'D:\\next\\apps\\mini-app' },
-    { label: 'HIS CLIENT server', serviceName: 'back9090-1', serviceId: 'srv-d8kk5d7avr4c739jnob0', url: 'https://back9090-1.onrender.com', localFolder: 'D:\\next\\apps\\mini-app\\api' },
+    { label: 'HIS CLIENT server', serviceName: 'back9090-1', serviceId: 'srv-d8kk5d7avr4c739jnob0', url: 'https://back9090-adyx.onrender.com', localFolder: 'D:\\next\\apps\\mini-app\\api' },
     { label: 'HIS ADMIN CLIENT', serviceName: 'mini-app-admin', serviceId: 'srv-d8u5550js32c739c3qmg', url: 'https://mini-app-admin.onrender.com', localFolder: 'D:\\next\\apps\\mini-app-admin' },
     { label: 'HIS ADMIN SERVER', serviceName: 'padmin121-1', serviceId: 'srv-da62fmmk1f9s738qt07g', url: 'https://padmin121-1.onrender.com', localFolder: 'D:\\next\\apps\\mini-app-admin\\server' },
-    { label: 'ITS BOT', serviceName: 'pax_bot121', serviceId: 'srv-d8p7gl37uimc739tc680', url: 'https://pax-bot121.onrender.com', localFolder: 'D:\\next\\paxyo_bot' }
+    { label: 'ITS BOT', serviceName: 'pax_bot121', serviceId: 'srv-d8p7gl37uimc739tc680', url: 'https://pax-bot121-tcqq.onrender.com', localFolder: 'D:\\next\\paxyo_bot' }
 ];
 
 function curlGet(url) {
@@ -22,12 +22,12 @@ function curlGet(url) {
 
 function fetchExactTargetRenderServices() {
     console.log('Fetching environment variables for exact 5 target services...');
-    
+
     const matchedServices = [];
 
     for (const target of EXACT_TARGET_SERVICES) {
         console.log(`🎯 Fetching live env vars & deploy info for [${target.label}] ${target.serviceName} (${target.serviceId})...`);
-        
+
         let envVars = [];
         let serviceInfo = null;
         let latestDeploy = null;
@@ -120,7 +120,7 @@ function auditEnvironmentSync(targetServices) {
 // Deep static code scanner for local codebase folders
 function scanCodebaseForDatabaseAndEnvUsage(tablesList) {
     console.log('\nScanning local codebases across 5 target services...');
-    
+
     const codebaseScanResults = [];
 
     function getAllFiles(dirPath, arrayOfFiles = []) {
@@ -148,7 +148,7 @@ function scanCodebaseForDatabaseAndEnvUsage(tablesList) {
     for (const target of EXACT_TARGET_SERVICES) {
         const folder = target.localFolder;
         const files = getAllFiles(folder);
-        
+
         const tableReferences = {};
         const envVarUsages = new Set();
         let totalFilesScanned = files.length;
@@ -422,7 +422,7 @@ async function runSuspicionInvestigation(connection) {
 async function inspectDatabase(dbConfig) {
     console.log('\nConnecting to MySQL Database...');
     console.log(`Host: ${dbConfig.host}:${dbConfig.port}, User: ${dbConfig.user}, DB: ${dbConfig.database}`);
-    
+
     const connection = await mysql.createConnection({
         host: dbConfig.host,
         port: dbConfig.port,

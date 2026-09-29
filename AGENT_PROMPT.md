@@ -30,10 +30,10 @@ node D:\next\apps\mini-app\fetch_render_and_db.js
 | Role | Local Folder | Git Remote Name | Render URL | Entry File |
 |------|-------------|-----------------|------------|------------|
 | **CLIENT app** | `D:\next\apps\mini-app` | `client-front` | https://paxyoo.onrender.com | `src/App.tsx` |
-| **CLIENT server** | `D:\next\apps\mini-app\api` | `client-back` | https://back9090-1.onrender.com | `api/index.php` |
+| **CLIENT server** | `D:\next\apps\mini-app\api` | `client-back` | https://back9090-adyx.onrender.com | `api/index.php` |
 | **ADMIN app** | `D:\next\apps\mini-app-admin` | `admin-front` | https://mini-app-admin.onrender.com | `src/App.tsx` |
 | **ADMIN server** | `D:\next\apps\mini-app-admin\server` | `admin-back` | https://padmin121-1.onrender.com | `server/index.js` |
-| **BOT** | `D:\next\paxyo_bot` | `bot-back` | https://pax-bot121.onrender.com | `bot.js` |
+| **BOT** | `D:\next\paxyo_bot` | `bot-back` | https://pax-bot121-tcqq.onrender.com | `bot.js` |
 
 **Database:** Aiven MySQL — `mysql-257083c1-abatejohannes-ad20.d.aivencloud.com:26020`
 **DB Name:** `defaultdb` | **User:** `avnadmin`
@@ -140,7 +140,7 @@ cd D:\next\paxyo_bot
 node bot.js
 
 # PHP API (served by Render — no local dev server needed)
-# Test via: https://back9090-1.onrender.com/[route]
+# Test via: https://back9090-adyx.onrender.com/[route]
 ```
 
 ---

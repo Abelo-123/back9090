@@ -34,7 +34,7 @@ const PLATFORM_CONFIG = {
             label: "HIS CLIENT server",
             serviceName: "back9090-1",
             serviceId: "srv-d8kk5d7avr4c739jnob0",
-            url: "https://back9090-1.onrender.com",
+            url: "https://back9090-adyx.onrender.com",
             localFolder: "D:\\next\\apps\\mini-app\\api"
         },
         {
@@ -55,7 +55,7 @@ const PLATFORM_CONFIG = {
             label: "ITS BOT",
             serviceName: "pax_bot121",
             serviceId: "srv-d8p7gl37uimc739tc680",
-            url: "https://pax-bot121.onrender.com",
+            url: "https://pax-bot121-tcqq.onrender.com",
             localFolder: "D:\\next\\paxyo_bot"
         }
     ]

@@ -31,7 +31,7 @@ const PLATFORM_CONFIG = {
             "label": "HIS CLIENT server",
             "serviceName": "back9090-1",
             "serviceId": "srv-d8kk5d7avr4c739jnob0",
-            "url": "https://back9090-1.onrender.com",
+            "url": "https://back9090-adyx.onrender.com",
             "localFolder": "D:\\next\\apps\\mini-app\\api"
         },
         {
@@ -52,7 +52,7 @@ const PLATFORM_CONFIG = {
             "label": "ITS BOT",
             "serviceName": "pax_bot121",
             "serviceId": "srv-d8p7gl37uimc739tc680",
-            "url": "https://pax-bot121.onrender.com",
+            "url": "https://pax-bot121-tcqq.onrender.com",
             "localFolder": "D:\\next\\paxyo_bot"
         }
     ]
@@ -212,7 +212,7 @@ function scanCodebaseForDatabaseAndEnvUsage(tablesList) {
                 if (/(?:bot_token|secret_key|api_key)\s*[:=]\s*['"][a-zA-Z0-9_-]{20,}['"]/i.test(content) && !filePath.includes('fetch_render_and_db.js')) {
                     hardcodedSecretsFound.push(relativePath);
                 }
-            } catch (e) {}
+            } catch (e) { }
         });
 
         codebaseScanResults.push({
@@ -462,7 +462,7 @@ async function main() {
                     summary: `Unified master knowledge for ${PLATFORM_CONFIG.platformName} containing live env vars, services, and database diagnostics.`,
                     created_at: new Date().toISOString(),
                     updated_at: new Date().toISOString(),
-                    references: [ masterMdPath, txtPath ]
+                    references: [masterMdPath, txtPath]
                 };
                 fs.writeFileSync(kiMetaPath, JSON.stringify(metaObj, null, 2), 'utf-8');
                 console.log(`✅ Updated Antigravity KI metadata: ${kiMetaPath}`);
@@ -473,7 +473,7 @@ async function main() {
 
         // Build full ecosystem snapshot — bakes EVERYTHING into generate_prompt_docs.js
         const liveSnapshot = {
-            generatedAt:    new Date().toISOString(),
+            generatedAt: new Date().toISOString(),
             tablesList,
             tableRowCounts: Object.fromEntries(
                 (tableOverviews || []).map(t => [t.tableName, t.rowCount])
@@ -483,13 +483,13 @@ async function main() {
             ),
             biResults,
             services: targetServices.map(s => ({
-                label:              s.archLabel,
-                name:               s.name,
-                id:                 s.id,
-                url:                s.url,
-                localFolder:        s.localFolder,
-                branch:             s.branch,
-                autoDeploy:         s.autoDeploy,
+                label: s.archLabel,
+                name: s.name,
+                id: s.id,
+                url: s.url,
+                localFolder: s.localFolder,
+                branch: s.branch,
+                autoDeploy: s.autoDeploy,
                 latestDeployStatus: s.latestDeploy?.status || 'unknown',
                 latestDeployCommit: s.latestDeploy?.commitMsg || '',
                 envVars: Object.fromEntries(
