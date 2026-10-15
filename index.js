@@ -147,10 +147,36 @@ app.use('/api/referral', referralRouter);
 app.use('/api/average-times', averageTimesRouter);
 app.use('/godofpanel-average-times', averageTimesRouter);
 
+// ─── Keep-Alive Pinger (prevents Render free-tier cold starts) ───────────────
+// Pings all Render services every 10 minutes so they never spin down.
+const KEEP_ALIVE_URLS = [
+    'https://back9090-adyx.onrender.com/api/health',
+    'https://miniapp-one-1.onrender.com',
+];
+const KEEP_ALIVE_INTERVAL_MS = 10 * 60 * 1000; // 10 minutes
+
+function startKeepAlivePinger() {
+    setInterval(async () => {
+        for (const url of KEEP_ALIVE_URLS) {
+            try {
+                const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
+                if (!res.ok) {
+                    console.warn(`[KeepAlive] ⚠️  ${url} responded with ${res.status}`);
+                }
+            } catch (err) {
+                console.warn(`[KeepAlive] ❌ Failed to ping ${url}: ${err.message}`);
+            }
+        }
+    }, KEEP_ALIVE_INTERVAL_MS);
+    console.log('[KeepAlive] ✅ Pinger started — pinging services every 10 minutes.');
+}
+// ─────────────────────────────────────────────────────────────────────────────
+
 // Start server
 // In cPanel/Passenger, we MUST NOT specify a port number if we want it to handle routing.
 // However, the function requires one or it defaults to a random one.
 // The trick is to listen on the variable provided by Passenger.
 app.listen(PORT, () => {
     console.log(`🚀 Paxyo Backend running on port ${PORT}`);
+    startKeepAlivePinger();
 });
