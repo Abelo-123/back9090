@@ -47,19 +47,23 @@ function getEnvVar($key, $default = null) {
     return $default;
 }
 
-// DB Credentials
-$dbHost = 'localhost';
-$dbPort = '3306';
-$dbUser = 'paxyocom_newRender';
-$dbPass = '_[xgm!h,PT0MUx,y';
-$dbName = 'paxyocom_paxyov3';
+function requireEnvVar($key) {
+    $value = getEnvVar($key);
+    if ($value === null || $value === '') {
+        error_log("[config] Missing required env var: {$key}");
+        header('Content-Type: application/json');
+        http_response_code(500);
+        echo json_encode(['success' => false, 'error' => 'Server misconfigured']);
+        exit;
+    }
+    return $value;
+}
 
-// Override DB credentials from environment variables if specified
-$dbHost = getEnvVar('DB_HOST', $dbHost);
-$dbPort = getEnvVar('DB_PORT', $dbPort);
-$dbUser = getEnvVar('DB_USER', $dbUser);
-$dbPass = getEnvVar('DB_PASS', $dbPass);
-$dbName = getEnvVar('DB_NAME', $dbName);
+$dbHost = requireEnvVar('DB_HOST');
+$dbPort = getEnvVar('DB_PORT', '3306');
+$dbUser = requireEnvVar('DB_USER');
+$dbPass = requireEnvVar('DB_PASS');
+$dbName = requireEnvVar('DB_NAME');
 
 try {
     $dsn = "mysql:host={$dbHost};port={$dbPort};dbname={$dbName};charset=utf8mb4";
@@ -83,7 +87,8 @@ try {
 } catch (PDOException $e) {
     header('Content-Type: application/json');
     http_response_code(500);
-    echo json_encode(['success' => false, 'error' => 'Database connection failed', 'details' => $e->getMessage()]);
+    error_log('[config] DB connection failed: ' . $e->getMessage());
+    echo json_encode(['success' => false, 'error' => 'Database connection failed']);
     exit;
 }
 
@@ -111,23 +116,20 @@ if ($botToken && strpos($botToken, ':') !== false) {
         $botTokens[$primaryBotId] = $botToken;
     }
 } else {
-    $primaryBotId = '8958935808';
-    $botToken = '8958935808:AAHIKPlmSFX5YhSMvIQuTUba9QC6QUes5xk';
-    if (!isset($botTokens[$primaryBotId])) {
-        $botTokens[$primaryBotId] = $botToken;
-    }
+    $primaryBotId = $botTokens ? (string)array_key_first($botTokens) : null;
+    $botToken = $primaryBotId ? $botTokens[$primaryBotId] : null;
+}
+if (empty($botTokens)) {
+    error_log('[config] No BOT_TOKEN or BOT_TOKENS configured; all Telegram auth will fail');
 }
 
 $gopApiKey = getEnvVar('GODOFPANEL_API_KEY');
 $chapaSecretKey = getEnvVar('CHAPA_SECRET_KEY');
-if (!$chapaSecretKey || strpos($chapaSecretKey, 'tEs') !== false || strpos($chapaSecretKey, 'Mg2Kc') !== false) {
-    $chapaSecretKey = 'CHASECK-WGUq6JVPIxSmjVSWTebh5UOOcshNscEd';
-}
 $chapaBaseUrl = getEnvVar('CHAPA_BASE_URL', 'https://api.chapa.co/v1');
 $siteUrl = getEnvVar('SITE_URL', 'https://paxyo.com');
 $minDeposit = (int)(getEnvVar('MIN_DEPOSIT', 10));
 $maxDeposit = (int)(getEnvVar('MAX_DEPOSIT', 100000));
-$smsApiKey = getEnvVar('SMS_API_KEY', 'PEQBNQ8X1P6MBJH76701ZUGIX5DP7UOZ:1098');
+$smsApiKey = getEnvVar('SMS_API_KEY');
 $smsApiUrl = 'https://smsethiopia.com/api/sms/send';
 
 // Helper for HTTP requests (replacing fetch)
@@ -136,7 +138,6 @@ function curlRequest($method, $url, $headers = [], $body = null, $timeout = 30) 
     curl_setopt($ch, CURLOPT_URL, $url);
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
     curl_setopt($ch, CURLOPT_TIMEOUT, $timeout);
-    curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false); // Keep simple for shared hosting cert trust issues
     
     if (strtoupper($method) === 'POST') {
         curl_setopt($ch, CURLOPT_POST, true);

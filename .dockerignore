@@ -1,0 +1,12 @@
+**/.git
+**/.env
+**/.env.*
+**/*.log
+**/*.sql
+**/*.png
+**/*.PNG
+**/*.jpg
+**/*.mp4
+**/node_modules
+**/scratch*
+**/tmp

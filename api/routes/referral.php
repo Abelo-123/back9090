@@ -99,7 +99,8 @@ if ($route === '/referral/apply') {
         ]);
         
     } catch (Exception $e) {
-        echo json_encode(['success' => false, 'error' => 'Internal server error: ' . $e->getMessage()]);
+        error_log('[referral.php] ' . $e->getMessage());
+        echo json_encode(['success' => false, 'error' => 'Internal server error']);
     }
     exit;
 }
@@ -163,7 +164,8 @@ if ($route === '/referral/stats') {
         ]);
         
     } catch (Exception $e) {
-        echo json_encode(['success' => false, 'error' => 'Internal server error: ' . $e->getMessage()]);
+        error_log('[referral.php] ' . $e->getMessage());
+        echo json_encode(['success' => false, 'error' => 'Internal server error']);
     }
     exit;
 }

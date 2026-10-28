@@ -8,11 +8,21 @@ require_once __DIR__ . '/../auth.php';
 
 function getWithdrawAuthUserId($requestData) {
     $initData = isset($requestData['initData']) ? $requestData['initData'] : '';
-    $tgId = getTelegramUserId($initData);
-    if (!$tgId) {
-        $tgId = isset($requestData['user_id']) ? $requestData['user_id'] : '999999999999';
+    return requireTelegramUserId($initData);
+}
+
+function requireWithdrawAdmin() {
+    $expected = getEnvVar('ADMIN_API_TOKEN');
+    $given = isset($_SERVER['HTTP_X_ADMIN_TOKEN']) ? $_SERVER['HTTP_X_ADMIN_TOKEN'] : '';
+    if (!$expected || !is_string($given) || !hash_equals($expected, $given)) {
+        http_response_code(403);
+        echo json_encode(['success' => false, 'error' => 'Forbidden']);
+        exit;
     }
-    return $tgId;
+}
+
+if (strpos($route, '/withdraw/admin/') === 0) {
+    requireWithdrawAdmin();
 }
 
 // ─── ROUTE: /withdraw/request (POST) ──────────────────────────────────────
@@ -95,7 +105,8 @@ if ($route === '/withdraw/request') {
             throw $txErr;
         }
     } catch (Exception $e) {
-        echo json_encode(['success' => false, 'error' => 'Database error: ' . $e->getMessage()]);
+        error_log('[withdraw.php] ' . $e->getMessage());
+        echo json_encode(['success' => false, 'error' => 'Database error']);
     }
     exit;
 }
@@ -123,7 +134,8 @@ if ($route === '/withdraw/history') {
         
         echo json_encode(['success' => true, 'history' => $rows, 'referral_balance' => $referralBalance]);
     } catch (Exception $e) {
-        echo json_encode(['success' => false, 'error' => 'Database error: ' . $e->getMessage()]);
+        error_log('[withdraw.php] ' . $e->getMessage());
+        echo json_encode(['success' => false, 'error' => 'Database error']);
     }
     exit;
 }
@@ -148,7 +160,8 @@ if ($route === '/withdraw/admin/list') {
         
         echo json_encode(['success' => true, 'list' => $rows]);
     } catch (Exception $e) {
-        echo json_encode(['success' => false, 'error' => 'Database error: ' . $e->getMessage()]);
+        error_log('[withdraw.php] ' . $e->getMessage());
+        echo json_encode(['success' => false, 'error' => 'Database error']);
     }
     exit;
 }
@@ -202,7 +215,8 @@ if ($route === '/withdraw/admin/approve') {
             throw $txErr;
         }
     } catch (Exception $e) {
-        echo json_encode(['success' => false, 'error' => 'Database error: ' . $e->getMessage()]);
+        error_log('[withdraw.php] ' . $e->getMessage());
+        echo json_encode(['success' => false, 'error' => 'Database error']);
     }
     exit;
 }

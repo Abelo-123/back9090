@@ -142,19 +142,13 @@ if ($route === '/app/alerts/mark-read') {
 // Route: /app/auth (POST)
 if ($route === '/app/auth') {
     $initData = isset($requestData['initData']) ? $requestData['initData'] : '';
-    $userIdFallback = isset($requestData['user_id']) ? $requestData['user_id'] : '999999999999';
-    
+    $tgId = requireTelegramUserId($initData);
     $tgUser = getTelegramUser($initData);
-    $tgId = $tgUser && isset($tgUser['id']) ? (string)$tgUser['id'] : null;
-    
-    if (!$tgId) {
-        $tgId = $userIdFallback;
-    }
-    
-    $firstName = $tgUser && isset($tgUser['first_name']) ? $tgUser['first_name'] : 'Local';
-    $lastName = $tgUser && isset($tgUser['last_name']) ? $tgUser['last_name'] : 'User';
-    $username = $tgUser && isset($tgUser['username']) ? $tgUser['username'] : 'local_user';
-    $photoUrl = $tgUser && isset($tgUser['photo_url']) ? $tgUser['photo_url'] : '';
+
+    $firstName = isset($tgUser['first_name']) ? $tgUser['first_name'] : '';
+    $lastName = isset($tgUser['last_name']) ? $tgUser['last_name'] : '';
+    $username = isset($tgUser['username']) ? $tgUser['username'] : '';
+    $photoUrl = isset($tgUser['photo_url']) ? $tgUser['photo_url'] : '';
     
     // Force currentBotId evaluation BEFORE user lookup to make sure session/globals are populated
     $botId = getCurrentBotId();
@@ -276,7 +270,7 @@ if ($route === '/app/auth') {
             } catch (Exception $e) {
                 $debugInfo['upstream_provider'] = [
                     'name' => 'GodOfPanel',
-                    'error' => $e->getMessage()
+                    'error' => 'Server error'
                 ];
             }
         } else {
@@ -309,7 +303,8 @@ if ($route === '/app/auth') {
         
     } catch (Exception $e) {
         http_response_code(500);
-        echo json_encode(['success' => false, 'error' => $e->getMessage()]);
+        error_log('[app.php] ' . $e->getMessage());
+        echo json_encode(['success' => false, 'error' => 'Server error']);
     }
     exit;
 }

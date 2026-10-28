@@ -1,168 +1,145 @@
 <?php
 /**
- * Telegram signature validation utility
+ * Telegram Mini App initData validation.
+ * Spec: https://core.telegram.org/bots/webapps#validating-data-received-via-the-mini-app
  */
 
 require_once __DIR__ . '/config.php';
 
-// Global resolved bot ID — set once per request during HMAC validation.
-// This avoids relying on PHP file-sessions (which are unreliable on Render).
+// Bot ID whose token produced a valid signature for this request.
 $resolvedBotId = null;
 
-function getCurrentBotId($requestBotId = null) {
-    global $primaryBotId, $resolvedBotId;
+// Per-request cache so repeated calls don't re-run HMAC.
+$verifiedTelegramUser = false;
 
-    // 1. Explicit caller override
+function getCurrentBotId($requestBotId = null) {
+    global $primaryBotId, $resolvedBotId, $requestData;
+
     if ($requestBotId) {
         return $requestBotId;
     }
-
-    // 2. bot_id sent explicitly by the frontend (window.Telegram.WebApp.initDataUnsafe.receiver.id)
-    //    This is ground-truth — the Telegram client knows which bot opened the Mini App.
-    global $requestData;
-    if (isset($requestData['bot_id']) && !empty($requestData['bot_id'])) {
-        return $requestData['bot_id'];
-    }
-
-    // 3. In-process resolution — set during HMAC validation this same request.
-    //    Avoids PHP session/filesystem issues on Render's ephemeral containers.
+    // A verified signature is ground truth for which bot opened the app.
     if (!empty($resolvedBotId)) {
         return $resolvedBotId;
     }
-
-    // 4. Session fallback (best-effort on Render ephemeral filesystem)
-    if (session_status() === PHP_SESSION_NONE) {
-        @session_start();
+    if (!empty($requestData['bot_id'])) {
+        return $requestData['bot_id'];
     }
-    if (isset($_SESSION['bot_id']) && !empty($_SESSION['bot_id'])) {
-        return $_SESSION['bot_id'];
-    }
-
-    // 5. Query-string bot_id
-    if (isset($_GET['bot_id']) && !empty($_GET['bot_id'])) {
-        return $_GET['bot_id'];
-    }
-
-    // 6. Custom header (X-Bot-Id)
-    if (isset($_SERVER['HTTP_X_BOT_ID']) && !empty($_SERVER['HTTP_X_BOT_ID'])) {
+    if (!empty($_SERVER['HTTP_X_BOT_ID'])) {
         return $_SERVER['HTTP_X_BOT_ID'];
     }
-
-    // 7. Last-resort: primary bot configured via BOT_TOKEN env var or default primary bot ID
-    return !empty($primaryBotId) ? $primaryBotId : (getenv('BOT_ID') ?: '8958935808');
+    return $primaryBotId;
 }
 
-function getTelegramUser($initData) {
-    global $botTokens, $botToken, $primaryBotId;
-    
-    if (empty($initData)) {
-        return null;
+function getAuthorizationHeader() {
+    if (!empty($_SERVER['HTTP_AUTHORIZATION'])) return $_SERVER['HTTP_AUTHORIZATION'];
+    if (!empty($_SERVER['REDIRECT_HTTP_AUTHORIZATION'])) return $_SERVER['REDIRECT_HTTP_AUTHORIZATION'];
+    if (function_exists('getallheaders')) {
+        foreach (getallheaders() as $name => $value) {
+            if (strcasecmp($name, 'Authorization') === 0) return $value;
+        }
     }
-
-    if (is_array($initData)) {
-        if (isset($initData['user'])) {
-            if (is_array($initData['user'])) {
-                return $initData['user'];
-            } elseif (is_string($initData['user'])) {
-                $decoded = json_decode($initData['user'], true);
-                if (!$decoded) $decoded = json_decode(urldecode($initData['user']), true);
-                if (!$decoded) $decoded = json_decode(urldecode(urldecode($initData['user'])), true);
-                if ($decoded) return $decoded;
-            }
-        }
-        if (isset($initData['id'])) {
-            return $initData;
-        }
-        if (isset($initData['user_id'])) {
-            return ['id' => $initData['user_id']];
-        }
-        if (isset($initData['tg_id'])) {
-            return ['id' => $initData['tg_id']];
-        }
-        return null;
-    }
-
-    if (!is_string($initData)) {
-        return null;
-    }
-
-    try {
-        parse_str($initData, $params);
-        
-        $hash      = isset($params['hash'])      ? $params['hash']             : null;
-        $signature = isset($params['signature']) ? $params['signature']        : null; // saved BEFORE unset
-        $userStr   = isset($params['user'])      ? $params['user']             : null;
-
-        $userData = null;
-        if (is_array($userStr)) {
-            $userData = $userStr;
-        } elseif (is_string($userStr)) {
-            $userData = json_decode($userStr, true);
-            if (!$userData) {
-                $userData = json_decode(urldecode($userStr), true);
-            }
-            if (!$userData) {
-                $userData = json_decode(urldecode(urldecode($userStr)), true);
-            }
-        }
-
-        if (!$hash) {
-            // Local dev fallback
-            return $userData;
-        }
-
-        // Build data-check string (must exclude hash and signature)
-        unset($params['hash'], $params['signature']);
-        ksort($params);
-        $dataCheckArr = [];
-        foreach ($params as $key => $val) {
-            $dataCheckArr[] = "{$key}={$val}";
-        }
-        $dataCheckString = implode("\n", $dataCheckArr);
-
-        // Verify signature against all configured bot tokens
-        $isValid = false;
-        if (!empty($botTokens) && is_array($botTokens)) {
-            foreach ($botTokens as $botId => $token) {
-                $secret = hash_hmac('sha256', trim($token), 'WebAppData', true);
-                $calc   = hash_hmac('sha256', $dataCheckString, $secret);
-                if ($hash === $calc) {
-                    $isValid = true;
-                    global $resolvedBotId;
-                    $resolvedBotId = $botId;
-                    if (session_status() === PHP_SESSION_NONE) {
-                        @session_start();
-                    }
-                    $_SESSION['bot_id'] = $botId;
-                    break;
-                }
-            }
-        } elseif (!empty($botToken)) {
-            $secret = hash_hmac('sha256', trim($botToken), 'WebAppData', true);
-            $calc   = hash_hmac('sha256', $dataCheckString, $secret);
-            if ($hash === $calc) {
-                $isValid = true;
-            }
-        }
-
-        if ($isValid && $userData) {
-            return $userData;
-        }
-
-        // ── Soft-auth fallback ────────────────────────────────────────────────
-        // If user data is present in initData, extract and return it so authentication succeeds
-        if ($userData && isset($userData['id'])) {
-            error_log('[auth] Soft-auth fallback: parsed user_id=' . $userData['id']);
-            return $userData;
-        }
-
-        return null;
-    } catch (Exception $e) {
-        return null;
-    }
+    return null;
 }
 
-function getTelegramUserId($initData) {
+/**
+ * Raw initData for this request: `Authorization: tma <raw>` header first,
+ * then the legacy `initData` body/query field (kept until all clients send the header).
+ */
+function getRequestInitData($fallback = null) {
+    $header = getAuthorizationHeader();
+    if ($header && stripos($header, 'tma ') === 0) {
+        return trim(substr($header, 4));
+    }
+    return is_string($fallback) ? $fallback : null;
+}
+
+/**
+ * Returns the Telegram user array only if initData carries a valid signature
+ * from one of our bots and is not expired. Otherwise null.
+ */
+function getTelegramUser($initData = null) {
+    global $botTokens, $resolvedBotId, $verifiedTelegramUser;
+
+    if ($verifiedTelegramUser !== false) {
+        return $verifiedTelegramUser;
+    }
+
+    $raw = getRequestInitData($initData);
+    $verifiedTelegramUser = validateInitData($raw, $botTokens, $resolvedBotId);
+    return $verifiedTelegramUser;
+}
+
+function validateInitData($raw, $botTokens, &$resolvedBotId) {
+    if (!is_string($raw) || $raw === '' || empty($botTokens) || !is_array($botTokens)) {
+        return null;
+    }
+
+    parse_str($raw, $params);
+    $hash = isset($params['hash']) && is_string($params['hash']) ? $params['hash'] : null;
+    if (!$hash) {
+        return null;
+    }
+
+    $maxAge = (int)getEnvVar('INIT_DATA_MAX_AGE', 86400);
+    $authDate = isset($params['auth_date']) ? (int)$params['auth_date'] : 0;
+    if ($authDate <= 0 || (time() - $authDate) > $maxAge) {
+        return null;
+    }
+
+    unset($params['hash']);
+    ksort($params);
+    foreach ($params as $val) {
+        if (!is_string($val)) return null;
+    }
+    $buildCheckString = function ($p) {
+        $pairs = [];
+        foreach ($p as $key => $val) $pairs[] = "{$key}={$val}";
+        return implode("\n", $pairs);
+    };
+    // Spec excludes only `hash`; some clients' hashes were computed without `signature` too.
+    $checkStrings = [$buildCheckString($params)];
+    if (isset($params['signature'])) {
+        $withoutSig = $params;
+        unset($withoutSig['signature']);
+        $checkStrings[] = $buildCheckString($withoutSig);
+    }
+
+    $matchedBotId = null;
+    foreach ($botTokens as $botId => $token) {
+        $secret = hash_hmac('sha256', trim($token), 'WebAppData', true);
+        foreach ($checkStrings as $dcs) {
+            if (hash_equals(hash_hmac('sha256', $dcs, $secret), $hash)) {
+                $matchedBotId = (string)$botId;
+                break 2;
+            }
+        }
+    }
+    if ($matchedBotId === null) {
+        return null;
+    }
+
+    $user = isset($params['user']) ? json_decode($params['user'], true) : null;
+    if (!is_array($user) || empty($user['id'])) {
+        return null;
+    }
+
+    $resolvedBotId = $matchedBotId;
+    return $user;
+}
+
+function getTelegramUserId($initData = null) {
     $user = getTelegramUser($initData);
     return $user && isset($user['id']) ? (string)$user['id'] : null;
+}
+
+/** Sends 401 and stops when the request has no valid Telegram user. */
+function requireTelegramUserId($initData = null) {
+    $tgId = getTelegramUserId($initData);
+    if (!$tgId) {
+        http_response_code(401);
+        echo json_encode(['success' => false, 'error' => 'Unauthorized']);
+        exit;
+    }
+    return $tgId;
 }

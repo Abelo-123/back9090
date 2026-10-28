@@ -50,7 +50,8 @@ try {
         echo json_encode(['success' => true, 'messages' => []]);
     } else {
         http_response_code(500);
-        echo json_encode(['success' => false, 'error' => $e->getMessage()]);
+        error_log('[chat.php] ' . $e->getMessage());
+        echo json_encode(['success' => false, 'error' => 'Server error']);
     }
 }
 exit;

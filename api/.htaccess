@@ -1,7 +1,17 @@
+Options -Indexes
+
 <IfModule mod_rewrite.c>
   RewriteEngine On
-  RewriteCond %{REQUEST_FILENAME} !-f
-  RewriteCond %{REQUEST_FILENAME} !-d
+
+  # Apache drops the Authorization header for PHP unless passed explicitly.
+  RewriteCond %{HTTP:Authorization} ^(.+)$
+  RewriteRule .* - [E=HTTP_AUTHORIZATION:%1]
+
+  # Only index.php is a public entry point; every other file (routes, scripts, logs, .env) stays private.
+  RewriteRule ^index\.php$ - [L]
   RewriteRule ^ index.php [QSA,L]
 </IfModule>
 
+<FilesMatch "^\.|\.(env|log|sql|md|txt|json|js|mjs|cjs|sh|bat|cmd)$">
+  Require all denied
+</FilesMatch>

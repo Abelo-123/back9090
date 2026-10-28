@@ -1,6 +1,7 @@
 <?php
-ini_set('display_errors', 1);
-ini_set('display_startup_errors', 1);
+ini_set('display_errors', 0);
+ini_set('display_startup_errors', 0);
+ini_set('log_errors', 1);
 error_reporting(E_ALL);
 
 /**
@@ -12,7 +13,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     $origin = isset($_SERVER['HTTP_ORIGIN']) ? $_SERVER['HTTP_ORIGIN'] : '*';
     header("Access-Control-Allow-Origin: $origin");
     header("Access-Control-Allow-Methods: GET, POST, PUT, DELETE, PATCH, OPTIONS");
-    header("Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With");
+    header("Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With, X-Bot-Id");
     header("Access-Control-Allow-Credentials: true");
     http_response_code(200);
     exit;
@@ -78,23 +79,9 @@ register_shutdown_function(function() use ($requestStartTime, &$route, &$request
     $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
     $status = http_response_code();
     
-    $userId = 'unauthenticated';
-    if (!empty($requestData['initData'])) {
-        parse_str($requestData['initData'], $params);
-        if (!empty($params['user'])) {
-            $userData = json_decode($params['user'], true);
-            if (!empty($userData['id'])) {
-                $userId = $userData['id'];
-            }
-        }
-    }
-    if ($userId === 'unauthenticated' && !empty($requestData['user_id'])) {
-        $userId = $requestData['user_id'];
-    }
-    if ($userId === 'unauthenticated' && !empty($requestData['tg_id'])) {
-        $userId = $requestData['tg_id'];
-    }
-    
+    global $verifiedTelegramUser;
+    $userId = !empty($verifiedTelegramUser['id']) ? $verifiedTelegramUser['id'] : 'unauthenticated';
+
     $summary = '';
     if ($method !== 'GET') {
         $logData = $requestData;
@@ -115,7 +102,7 @@ if (!$isSseRoute) {
     header("Content-Type: application/json; charset=UTF-8");
 }
 
-if ($route === '/health' || $route === '/api/health') {
+if ($route === '/' || $route === '/health' || $route === '/api/health') {
     echo json_encode(['status' => 'ok', 'time' => date('c'), 'service' => 'Paxyo API Backend']);
     exit;
 } elseif (strpos($route, '/app/') === 0 || $route === '/app') {
@@ -148,57 +135,7 @@ if ($route === '/health' || $route === '/api/health') {
     require_once __DIR__ . '/routes/referral.php';
 } elseif (strpos($route, '/withdraw/') === 0 || $route === '/withdraw') {
     require_once __DIR__ . '/routes/withdraw.php';
-} elseif ($route === '/debug/auth') {
-    // Full diagnostic endpoint — shows every HMAC step
-    $initRaw = isset($requestData['initData']) ? $requestData['initData'] : '';
-    $envToken = getenv('BOT_TOKEN');
-
-    // Parse initData
-    $params = [];
-    if ($initRaw) parse_str($initRaw, $params);
-    $hash = isset($params['hash']) ? $params['hash'] : null;
-    $userData = isset($params['user']) ? json_decode($params['user'], true) : null;
-
-    // Build dataCheckString
-    unset($params['hash'], $params['signature']);
-    ksort($params);
-    $dcs = implode("\n", array_map(fn($k, $v) => "{$k}={$v}", array_keys($params), $params));
-
-    // Try HMAC validation
-    $secret = hash_hmac('sha256', trim($botToken), 'WebAppData', true);
-    $calc   = hash_hmac('sha256', $dcs, $secret);
-    $match  = $calc === $hash;
-
-    echo json_encode([
-        'getenv_BOT_TOKEN'   => $envToken ? substr(trim($envToken), 0, 30) . '...' : 'NOT SET',
-        'token_trimmed_len'  => $envToken ? strlen(trim($envToken)) : 0,
-        'token_raw_len'      => $envToken ? strlen($envToken) : 0,
-        'primary_bot_id'     => $primaryBotId,
-        'initData_received'  => !empty($initRaw),
-        'initData_length'    => strlen($initRaw),
-        'parsed_hash'        => $hash,
-        'parsed_auth_date'   => $params['auth_date'] ?? null,
-        'parsed_user_id'     => $userData['id'] ?? null,
-        'dataCheckString'    => $dcs,
-        'calculated_hash'    => $calc,
-        'hash_match'         => $match,
-        'query_string_raw'   => $_SERVER['QUERY_STRING'] ?? '',
-    ]);
-} elseif ($route === '/debug/orders-status') {
-    try {
-        $stmt = $pdo->prepare("
-            SELECT id, api_order_id, charge, quantity, status 
-            FROM orders 
-            WHERE user_id = '5928771903' AND status IN ('pending', 'in_progress', 'processing')
-        ");
-        $stmt->execute();
-        $orders = $stmt->fetchAll();
-        echo json_encode(['success' => true, 'count' => count($orders), 'orders' => $orders]);
-    } catch (Exception $e) {
-        http_response_code(500);
-        echo json_encode(['error' => $e->getMessage(), 'trace' => $e->getTraceAsString()]);
-    }
 } else {
     http_response_code(404);
-    echo json_encode(['error' => 'Endpoint not found', 'route' => $route]);
+    echo json_encode(['error' => 'Endpoint not found']);
 }

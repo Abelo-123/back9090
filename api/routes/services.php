@@ -97,7 +97,8 @@ if ($route === '/godofpanel-average-times' || $route === '/gop-average-times' ||
         echo json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
     } catch (Exception $e) {
         http_response_code(500);
-        echo json_encode(['error' => 'Failed to fetch GodOfPanel average times: ' . $e->getMessage()]);
+        error_log('[services.php] ' . $e->getMessage());
+        echo json_encode(['error' => 'Failed to fetch GodOfPanel average times']);
     }
     exit;
 }
@@ -235,7 +236,8 @@ if ($route === '/categories') {
             ]);
         } else {
             http_response_code(500);
-            echo json_encode(['error' => 'Failed to fetch categories: ' . $e->getMessage()]);
+            error_log('[services.php] ' . $e->getMessage());
+            echo json_encode(['error' => 'Failed to fetch categories']);
         }
     }
     exit;
@@ -430,7 +432,8 @@ if ($route === '/services') {
 
     } catch (Exception $e) {
         http_response_code(500);
-        echo json_encode(['error' => 'Failed to fetch services: ' . $e->getMessage()]);
+        error_log('[services.php] ' . $e->getMessage());
+        echo json_encode(['error' => 'Failed to fetch services']);
     }
     exit;
 }
@@ -497,7 +500,8 @@ if ($route === '/services/top') {
 
     } catch (Exception $e) {
         http_response_code(500);
-        echo json_encode(['error' => 'Database error: ' . $e->getMessage()]);
+        error_log('[services.php] ' . $e->getMessage());
+        echo json_encode(['error' => 'Database error']);
     }
     exit;
 }
@@ -528,7 +532,8 @@ if ($route === '/services/recommended') {
             }
         } catch (Exception $e) {
             http_response_code(500);
-            echo json_encode(['error' => 'Database error: ' . $e->getMessage()]);
+            error_log('[services.php] ' . $e->getMessage());
+            echo json_encode(['error' => 'Database error']);
         }
     } else { // GET
         try {
@@ -538,7 +543,8 @@ if ($route === '/services/recommended') {
             echo json_encode(['success' => true, 'recommended' => $rows]);
         } catch (Exception $e) {
             http_response_code(500);
-            echo json_encode(['error' => 'Database error: ' . $e->getMessage()]);
+            error_log('[services.php] ' . $e->getMessage());
+            echo json_encode(['error' => 'Database error']);
         }
     }
     exit;
