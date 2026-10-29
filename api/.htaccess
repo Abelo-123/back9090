@@ -7,11 +7,22 @@ Options -Indexes
   RewriteCond %{HTTP:Authorization} ^(.+)$
   RewriteRule .* - [E=HTTP_AUTHORIZATION:%1]
 
-  # Only index.php is a public entry point; every other file (routes, scripts, logs, .env) stays private.
-  RewriteRule ^index\.php$ - [L]
+  # PHP files other than index.php are internal (routes, config, scripts) and never directly reachable.
+  RewriteRule ^(?!index\.php$).*\.php$ index.php [QSA,L]
+
+  # Serve existing static files (e.g. built frontend assets) as-is; everything else is an API route.
+  RewriteCond %{REQUEST_FILENAME} -f [OR]
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteRule ^ - [L]
+
   RewriteRule ^ index.php [QSA,L]
 </IfModule>
 
-<FilesMatch "^\.|\.(env|log|sql|md|txt|json|js|mjs|cjs|sh|bat|cmd)$">
+<FilesMatch "^\.|\.(env|log|sql|md|sh|bat|cmd)$">
   Require all denied
 </FilesMatch>
+
+# Compress JSON/HTML/JS/CSS responses (the services catalogue is large).
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE application/json text/html text/css application/javascript image/svg+xml
+</IfModule>
