@@ -33,7 +33,7 @@ const apiEnv = loadEnvFile(path.join(projectRoot, 'api', '.env'));
 const rootEnv = loadEnvFile(path.join(projectRoot, '.env'));
 
 // Merge variables
-const apiKey = apiEnv.GODOFPANEL_API_KEY || rootEnv.GODOFPANEL_API_KEY || '7aed775ad8b88b50a1706db2f35c5eaf';
+const apiKey = apiEnv.GODOFPANEL_API_KEY || rootEnv.GODOFPANEL_API_KEY || '<GODOFPANEL_API_KEY: set in Render env, never commit>';
 
 async function fetchAndCacheServices() {
     console.log(`Using GodOfPanel API Key: ${apiKey.substring(0, 5)}...`);

@@ -38,10 +38,10 @@ SECTION 1: TARGET RENDER SERVICES LIVE ENVIRONMENT VARIABLES
 Environment Variables (8):
   DB_PORT = 26020
   DB_NAME = defaultdb
-  DB_PASS = AVNS_D2aSzhI2ObVlQ5HIOw2
+  DB_PASS = <DB_PASS: set in Render env, never commit>
   DB_USER = avnadmin
   DB_HOST = mysql-257083c1-abatejohannes-ad20.d.aivencloud.com
-  CHAPA_SECRET_KEY = CHASECK-WGUq6JVPIxSmjVSWTebh5UOOcshNscEd
+  CHAPA_SECRET_KEY = <CHAPA_SECRET_KEY: set in Render env, never commit>
   VITE_CHAPA_PUBLIC_KEY = CHAPUBK-3fWBzd7CeuNFXJOotgRqcDkXeWz1OFrT
   VITE_NODE_API_URL = https://back9090-adyx.onrender.com
 ------------------------------------------------------------
@@ -49,15 +49,15 @@ Environment Variables (8):
 [HIS CLIENT server] -> back9090-1
 Environment Variables (10):
   SITE_URL = back9090-1.onrender.com
-  CHAPA_SECRET_KEY = CHASECK-WGUq6JVPIxSmjVSWTebh5UOOcshNscEd
-  BOT_TOKENS = 8869355840:AAHL7O5547sThivGQjUk3gulV3Ck4gnS35E,8685913219:AAEnT8VjtIQv43hNb6SQGQuRxoTJYpqP6wU,8671087034:AAH75-nIpyl1xUlkOO9PCnHE875Zn41P9CE
+  CHAPA_SECRET_KEY = <CHAPA_SECRET_KEY: set in Render env, never commit>
+  BOT_TOKENS = <BOT_TOKENS: set in Render env, never commit>
   DB_PORT = 26020
   DB_NAME = defaultdb
-  DB_PASS = AVNS_D2aSzhI2ObVlQ5HIOw2
+  DB_PASS = <DB_PASS: set in Render env, never commit>
   DB_USER = avnadmin
   DB_HOST = mysql-257083c1-abatejohannes-ad20.d.aivencloud.com
-  GODOFPANEL_API_KEY = 7aed775ad8b88b50a1706db2f35c5eaf
-  BOT_TOKEN = 8869355840:AAHL7O5547sThivGQjUk3gulV3Ck4gnS35E
+  GODOFPANEL_API_KEY = <GODOFPANEL_API_KEY: set in Render env, never commit>
+  BOT_TOKEN = <BOT_TOKEN: set in Render env, never commit>
 ------------------------------------------------------------
 
 [HIS ADMIN CLIENT] -> mini-app-admin
@@ -72,13 +72,13 @@ Environment Variables (14):
   PRIMORE_API_KEY = 5874c72077ceb857da2ac6ed48816055
   MIN_DEPOSIT = 10
   MAX_DEPOSIT = 100000
-  GODOFPANEL_API_KEY = 7aed775ad8b88b50a1706db2f35c5eaf
+  GODOFPANEL_API_KEY = <GODOFPANEL_API_KEY: set in Render env, never commit>
   DB_USER = avnadmin
   DB_PORT = 26020
-  DB_PASS = AVNS_D2aSzhI2ObVlQ5HIOw2
+  DB_PASS = <DB_PASS: set in Render env, never commit>
   DB_NAME = defaultdb
   DB_HOST = mysql-257083c1-abatejohannes-ad20.d.aivencloud.com
-  BOT_TOKEN = 8869355840:AAHL7O5547sThivGQjUk3gulV3Ck4gnS35E
+  BOT_TOKEN = <BOT_TOKEN: set in Render env, never commit>
   ADMIN_USERNAME = admin
   ADMIN_PASSWORD = paxyo2026
 ------------------------------------------------------------
@@ -87,7 +87,7 @@ Environment Variables (14):
 Environment Variables (5):
   DB_PORT = 26020
   DB_NAME = defaultdb
-  DB_PASS = AVNS_D2aSzhI2ObVlQ5HIOw2
+  DB_PASS = <DB_PASS: set in Render env, never commit>
   DB_USER = avnadmin
   DB_HOST = mysql-257083c1-abatejohannes-ad20.d.aivencloud.com
 ------------------------------------------------------------

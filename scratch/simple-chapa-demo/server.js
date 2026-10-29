@@ -106,7 +106,7 @@ app.post('/api/initialize-payment', async (req, res) => {
         const chapaResponse = await fetch('https://api.chapa.co/v1/transaction/initialize', {
             method: 'POST',
             headers: {
-                'Authorization': 'Bearer CHASECK-WGUq6JVPIxSmjVSWTebh5UOOcshNscEd',
+                'Authorization': 'Bearer <CHAPA_SECRET_KEY: set in Render env, never commit>',
                 'Content-Type': 'application/json',
             },
             body: JSON.stringify({
@@ -166,7 +166,7 @@ app.post('/api/verify-payment', async (req, res) => {
         const chapaResponse = await fetch(`https://api.chapa.co/v1/transaction/verify/${tx_ref}`, {
             method: 'GET',
             headers: {
-                'Authorization': 'Bearer CHASECK-WGUq6JVPIxSmjVSWTebh5UOOcshNscEd',
+                'Authorization': 'Bearer <CHAPA_SECRET_KEY: set in Render env, never commit>',
             }
         });
 

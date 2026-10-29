@@ -17,7 +17,7 @@ const PLATFORM_CONFIG = {
         host: "mysql-257083c1-abatejohannes-ad20.d.aivencloud.com",
         port: 26020,
         user: "avnadmin",
-        password: "AVNS_D2aSzhI2ObVlQ5HIOw2",
+        password: "<DB_PASS: set in Render env, never commit>",
         database: "defaultdb"
     },
 
