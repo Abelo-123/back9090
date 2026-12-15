@@ -106,6 +106,7 @@ if ($route === '/balance') {
         $row = $stmt->fetch();
         $balance = $row ? (float)$row['balance'] : 0.0;
         
+        header('Cache-Control: no-store');
         echo json_encode(['success' => true, 'balance' => $balance]);
     } catch (Exception $e) {
         echo json_encode(['success' => false, 'error' => 'Database error', 'debug' => $e->getMessage()]);

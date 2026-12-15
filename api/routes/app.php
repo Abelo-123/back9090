@@ -22,7 +22,7 @@ if ($route === '/app/log-init-data') {
 // Route: /app/settings (GET)
 if ($route === '/app/settings') {
     try {
-        $stmt = $pdo->prepare("SELECT setting_key, setting_value FROM settings ORDER BY setting_key");
+        $stmt = $pdo->prepare("SELECT setting_key, setting_value FROM settings WHERE setting_key IN ('rate_multiplier','discount_percent','holiday_name','maintenance_mode','user_can_order','marquee_text','top_services_ids','bot_username')");
         $stmt->execute();
         $rows = $stmt->fetchAll();
         
@@ -54,6 +54,7 @@ if ($route === '/app/settings') {
             if ($key === 'bot_username') $settings['botUsername'] = $val ?: 'paxyo_bot';
         }
         
+        header('Cache-Control: public, max-age=30, stale-while-revalidate=120');
         echo json_encode($settings);
     } catch (Exception $e) {
         echo json_encode([
@@ -164,7 +165,7 @@ if ($route === '/app/auth') {
     try {
         // Look up user
         error_log("[DEBUG Auth] Executing DB lookup for tg_id={$tgId}");
-        $stmt = $pdo->prepare('SELECT * FROM auth WHERE tg_id = :tg_id');
+        $stmt = $pdo->prepare('SELECT tg_id, username, first_name, last_name, photo_url, balance, role, phone_number, phone_verified, referral_code, referred_by, refers, bot_id, last_login FROM auth WHERE tg_id = :tg_id');
         $stmt->execute(['tg_id' => $tgId]);
         $user = $stmt->fetch();
         
@@ -198,10 +199,7 @@ if ($route === '/app/auth') {
                 error_log("[DEBUG Auth ERROR] notifyNewUser failed: " . $e->getMessage());
             }
             
-            // Fetch newly created user
-            $stmt = $pdo->prepare('SELECT * FROM auth WHERE tg_id = :tg_id');
-            $stmt->execute(['tg_id' => $tgId]);
-            $user = $stmt->fetch();
+            $user = ['tg_id'=>$tgId,'username'=>$username,'first_name'=>$firstName,'last_name'=>$lastName,'photo_url'=>$photoUrl,'balance'=>0,'referral_code'=>$newRefCode,'refers'=>null];
         } else {
             error_log("[DEBUG Auth] User already exists in DB. Last login was: " . ($user['last_login'] ?? 'unknown'));
             // User exists, update referral code if missing
@@ -229,10 +227,7 @@ if ($route === '/app/auth') {
                 'tg_id'      => $tgId
             ]);
             
-            // Re-fetch updated user
-            $stmt = $pdo->prepare('SELECT * FROM auth WHERE tg_id = :tg_id');
-            $stmt->execute(['tg_id' => $tgId]);
-            $user = $stmt->fetch();
+            $user = array_merge($user, ['username'=>$username,'first_name'=>$firstName,'last_name'=>$lastName,'photo_url'=>$photoUrl]);
         }
         
         $refers = [];
@@ -241,51 +236,7 @@ if ($route === '/app/auth') {
             if (!is_array($refers)) $refers = [];
         }
         
-        // Debugging info
-        $debugInfo = [
-            'input_user_id' => $tgId,
-            'resolved_bot_id' => $botId,
-            'db_user_found' => !empty($user),
-            'db_user_balance' => !empty($user) ? (float)$user['balance'] : null,
-            'is_telegram_payload' => !empty($tgUser),
-            'raw_first_name' => $firstName,
-            'raw_username' => $username,
-        ];
-
-        // Fetch GodOfPanel (upstream provider) balance for debugging if API key exists
-        if (!empty($gopApiKey)) {
-            try {
-                $gopRes = curlRequest('POST', 'https://godofpanel.com/api/v2', [], [
-                    'key' => $gopApiKey,
-                    'action' => 'balance'
-                ], 10);
-                $gopData = json_decode($gopRes['body'], true);
-                if ($gopData && isset($gopData['balance'])) {
-                    $debugInfo['upstream_provider'] = [
-                        'name' => 'GodOfPanel',
-                        'balance' => $gopData['balance'],
-                        'currency' => isset($gopData['currency']) ? $gopData['currency'] : 'USD'
-                    ];
-                } else {
-                    $debugInfo['upstream_provider'] = [
-                        'name' => 'GodOfPanel',
-                        'error' => isset($gopData['error']) ? $gopData['error'] : 'Invalid response format',
-                        'raw_response' => substr($gopRes['body'], 0, 500)
-                    ];
-                }
-            } catch (Exception $e) {
-                $debugInfo['upstream_provider'] = [
-                    'name' => 'GodOfPanel',
-                    'error' => $e->getMessage()
-                ];
-            }
-        } else {
-            $debugInfo['upstream_provider'] = [
-                'name' => 'GodOfPanel',
-                'error' => 'API Key is empty or missing'
-            ];
-        }
-        
+        header('Cache-Control: no-store');
         echo json_encode([
             'success' => true,
             'user' => [
@@ -303,8 +254,7 @@ if ($route === '/app/auth') {
                 'referral_code'  => $user['referral_code'],
                 'referred_by'    => isset($user['referred_by']) ? $user['referred_by'] : null,
                 'refers'         => $refers
-            ],
-            'debug' => $debugInfo
+            ]
         ]);
         
     } catch (Exception $e) {

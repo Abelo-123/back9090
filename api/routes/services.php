@@ -208,6 +208,7 @@ if ($route === '/categories') {
             $result = array_values($result);
         }
         
+        header('Cache-Control: public, max-age=60, stale-while-revalidate=300');
         echo json_encode([
             'success' => true,
             'categories' => $result,
@@ -426,6 +427,7 @@ if ($route === '/services') {
             }));
         }
 
+        header('Cache-Control: public, max-age=60, stale-while-revalidate=300');
         echo json_encode($processed);
 
     } catch (Exception $e) {
