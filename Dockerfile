@@ -2,7 +2,7 @@ FROM php:8.2-apache
 
 # Install required system dependencies and PHP extensions
 RUN apt-get update && apt-get install -y \
-    libpq-dev \
+    libpq-dev ca-certificates \
     && docker-php-ext-install pdo pdo_mysql mysqli
 
 # Enable Apache mod_rewrite
