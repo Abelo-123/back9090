@@ -83,7 +83,7 @@ try {
 } catch (PDOException $e) {
     header('Content-Type: application/json');
     http_response_code(500);
-    echo json_encode(['success' => false, 'error' => 'Database connection failed', 'details' => $e->getMessage() . ' DB_SSL=' . var_export(getEnvVar('DB_SSL'), true) . ' CA=' . (file_exists('/etc/ssl/certs/ca-certificates.crt') ? 'yes' : 'no') . ' MODE=' . (defined('PDO::MYSQL_ATTR_SSL_MODE_REQUIRED') ? 'yes' : 'no')]);
+    echo json_encode(['success' => false, 'error' => 'Database connection failed', 'details' => $e->getMessage()]);
     exit;
 }
 
