@@ -68,7 +68,7 @@ try {
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
         PDO::ATTR_EMULATE_PREPARES   => false,
     ];
-    $pdo = new PDO($dsn, $dbUser, $dbPass, $options);
+    if (getEnvVar('DB_SSL') === '1') { $options[PDO::MYSQL_ATTR_SSL_CA] = '/etc/ssl/certs/ca-certificates.crt'; $options[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = false; if (defined('PDO::MYSQL_ATTR_SSL_MODE_REQUIRED')) { $options[PDO::MYSQL_ATTR_SSL_MODE] = PDO::MYSQL_ATTR_SSL_MODE_REQUIRED; } } $pdo = new PDO($dsn, $dbUser, $dbPass, $options);
     
     // Ensure transactions table columns are wide enough for referral types
     try {
